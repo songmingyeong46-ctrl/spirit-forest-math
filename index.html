@@ -1,0 +1,4076 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>정령 숲 수학 탐험대 - 3학년 2학기 (35차시 RPG)</title>
+<style>
+  :root {
+    --bg-dark: #0f172a;
+    --panel-bg: rgba(15, 23, 42, 0.93);
+    --card-bg: #1e293b;
+    --sub-bg: #283548;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --gold: #fbbf24;
+    --blue: #38bdf8;
+    --green: #4ade80;
+    --pink: #f472b6;
+    --purple: #c084fc;
+    --orange: #fb923c;
+    --danger: #f87171;
+    --border: rgba(255, 255, 255, 0.16);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #14532d;
+    font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    color: var(--text-main);
+  }
+
+  #worldCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  /* 상단 HUD */
+  .hud-top {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .hud-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .hud-pill {
+    background: var(--panel-bg);
+    backdrop-filter: blur(10px);
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    font-size: 0.9rem;
+    font-weight: 800;
+  }
+
+  .hud-btn {
+    background: var(--panel-bg);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 13px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    transition: transform 0.12s, border-color 0.15s;
+  }
+
+  .hud-btn:active {
+    transform: scale(0.95);
+  }
+
+  .hud-btn.gold {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: #fde68a;
+  }
+
+  .hud-btn.snack {
+    background: linear-gradient(135deg, #ec4899, #db2777);
+    border-color: #fbcfe8;
+  }
+
+  .mini-spirit-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #0f172a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    filter: grayscale(100%) opacity(0.35);
+    transition: all 0.3s;
+  }
+
+  .mini-spirit-dot.unlocked {
+    filter: none;
+    box-shadow: 0 0 8px var(--gold);
+  }
+
+  /* 우측 상단 미니맵 */
+  .minimap-box {
+    position: fixed;
+    top: 66px;
+    right: 12px;
+    z-index: 25;
+    background: rgba(15, 23, 42, 0.86);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 14px;
+    padding: 5px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+  }
+
+  #minimapCanvas {
+    display: block;
+    width: 148px;
+    height: 112px;
+    border-radius: 9px;
+  }
+
+  /* 좌측 하단 가상 조이스틱 */
+  .dpad-container {
+    position: fixed;
+    left: 18px;
+    bottom: 18px;
+    z-index: 30;
+    width: 144px;
+    height: 144px;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(6px);
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    border-radius: 50%;
+    touch-action: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  .dpad-knob {
+    position: absolute;
+    width: 54px;
+    height: 54px;
+    left: 43px;
+    top: 43px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #38bdf8, #1d4ed8);
+    border: 2.5px solid #e0f2fe;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    transition: transform 0.05s linear;
+  }
+
+  .dpad-arrows {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  /* 우측 하단 비석 상호작용 플로팅 버튼 */
+  .interact-panel {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .nearby-banner {
+    background: var(--panel-bg);
+    border: 1.5px solid var(--gold);
+    border-radius: 14px;
+    padding: 8px 14px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #fef08a;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    display: none;
+  }
+
+  .btn-interact {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    border: 2px solid #fef3c7;
+    border-radius: 18px;
+    padding: 14px 22px;
+    font-size: 1.08rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 10px 25px rgba(245, 158, 11, 0.5);
+    display: none;
+    animation: pulseBtn 1.5s infinite;
+  }
+
+  @keyframes pulseBtn {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  /* 모달 공통 */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 13, 22, 0.82);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    overflow-y: auto;
+  }
+
+  .modal-overlay.hidden {
+    display: none;
+  }
+
+  .modal-box {
+    background: var(--card-bg);
+    border: 2px solid var(--border);
+    border-radius: 22px;
+    width: 100%;
+    max-width: 580px;
+    padding: 22px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    max-height: 94vh;
+    overflow-y: auto;
+  }
+
+  .avatar-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 14px 0;
+  }
+
+  .avatar-card {
+    background: #0f172a;
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .avatar-card.selected {
+    border-color: var(--gold);
+    background: rgba(251, 191, 36, 0.16);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(251, 191, 36, 0.25);
+  }
+
+  .name-input {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 1.12rem;
+    font-weight: 800;
+    border-radius: 12px;
+    border: 2px solid var(--blue);
+    background: #0f172a;
+    color: #fff;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  .btn-primary-full {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    font-size: 1.12rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+  }
+
+  /* 선생님의 간식 상점 스타일 */
+  .snack-status-bar {
+    background: #0f172a;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    font-weight: 800;
+  }
+
+  .snack-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .snack-card {
+    background: #0f172a;
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+  }
+
+  .snack-qty-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .snack-qty-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    background: var(--sub-bg);
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .snack-qty-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .snack-receipt-box {
+    background: linear-gradient(145deg, #fffbeb, #fef3c7);
+    color: #1e293b;
+    border: 3px dashed #d97706;
+    border-radius: 16px;
+    padding: 16px;
+    margin-top: 12px;
+    display: none;
+  }
+
+  /* 문제 풀이 대형 모달 */
+  .quiz-modal-box {
+    max-width: 1260px;
+    border-color: rgba(56, 189, 248, 0.45);
+    padding: 18px;
+  }
+
+  .quiz-layout {
+    display: flex;
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .quiz-left {
+    flex: 3;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .quiz-right {
+    flex: 2;
+    min-width: 310px;
+    background: #0f172a;
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .lesson-tag {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    background: rgba(251, 191, 36, 0.18);
+    color: var(--gold);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+  }
+
+  .quiz-prompt {
+    font-size: 1.1rem;
+    font-weight: 800;
+    line-height: 1.6;
+    margin: 10px 0;
+    color: #fff;
+  }
+
+  .quiz-workspace {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .math-input {
+    min-width: 72px;
+    max-width: 124px;
+    height: 44px;
+    font-size: 1.3rem;
+    font-weight: 900;
+    text-align: center;
+    border-radius: 11px;
+    border: 2.5px solid var(--blue);
+    background: #0f172a;
+    color: #fff;
+    padding: 0 6px;
+    cursor: pointer;
+  }
+
+  .math-input.small {
+    min-width: 52px;
+    max-width: 74px;
+    height: 38px;
+    font-size: 1.14rem;
+  }
+
+  .digit-box {
+    width: 36px;
+    height: 40px;
+    font-size: 1.24rem;
+    font-weight: 900;
+    text-align: center;
+    border-radius: 8px;
+    border: 2px solid var(--blue);
+    background: #0f172a;
+    color: #fff;
+    padding: 0;
+    cursor: pointer;
+    font-family: 'Courier New', monospace;
+  }
+
+  .digit-box.carry {
+    width: 26px;
+    height: 26px;
+    font-size: 0.88rem;
+    border-color: var(--pink);
+    color: #fbcfe8;
+  }
+
+  .digit-box.carry-row2 {
+    width: 26px;
+    height: 26px;
+    font-size: 0.88rem;
+    border-color: var(--blue);
+    color: #bae6fd;
+  }
+
+  .fixed-zero-hint {
+    width: 36px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    font-weight: 900;
+    color: #94a3b8;
+    background: rgba(15, 23, 42, 0.45);
+    border: 1.5px dashed rgba(148, 163, 184, 0.45);
+    border-radius: 8px;
+    font-family: 'Courier New', monospace;
+  }
+
+  .active-target {
+    border-color: var(--gold) !important;
+    box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.42);
+    background: #172554 !important;
+  }
+
+  .inline-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+
+  /* 문제 카드 2개 병렬 배치 */
+  .dual-prob-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .prob-card {
+    background: #1e293b;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 245px;
+    flex: 1;
+    max-width: 360px;
+  }
+
+  .prob-badge {
+    font-size: 0.8rem;
+    font-weight: 900;
+    color: var(--gold);
+    background: rgba(251, 191, 36, 0.14);
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+
+  /* 1단원 곱셈 세로셈 그리드 */
+  .mult-grid {
+    display: inline-grid;
+    gap: 4px;
+    align-items: center;
+    justify-items: center;
+    font-family: 'Courier New', monospace;
+    font-size: 1.35rem;
+    font-weight: 900;
+  }
+
+  .mult-line {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 2.5px;
+    background: #f8fafc;
+    margin: 2px 0;
+  }
+
+  /* 2단원 나눗셈 세로셈 괄호 레이아웃 */
+  .div-vert-grid {
+    display: inline-grid;
+    gap: 4px 2px;
+    align-items: center;
+    justify-items: center;
+    font-family: 'Courier New', monospace;
+    font-size: 1.32rem;
+    font-weight: 900;
+  }
+
+  .div-bracket-cell {
+    border-left: 3px solid #f8fafc;
+    border-top: 3px solid #f8fafc;
+    border-top-left-radius: 10px;
+    padding-left: 6px;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .div-top-bar {
+    border-top: 3px solid #f8fafc;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .div-sub-line {
+    height: 2.5px;
+    background: #f8fafc;
+    width: 100%;
+    margin: 2px 0;
+  }
+
+  /* 교과서형 세로 분수 & 대분수 표기 */
+  .tb-frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    line-height: 1.08;
+    font-weight: 900;
+    margin: 0 3px;
+    font-size: 0.94em;
+  }
+
+  .tb-frac .n {
+    padding: 1px 5px 2px 5px;
+    border-bottom: 2px solid currentColor;
+    text-align: center;
+    min-width: 1.2em;
+  }
+
+  .tb-frac .d {
+    padding: 2px 5px 1px 5px;
+    text-align: center;
+    min-width: 1.2em;
+  }
+
+  .tb-mixed {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    gap: 2px;
+    margin: 0 3px;
+    font-weight: 900;
+  }
+
+  .tb-mixed .nat {
+    font-size: 1.15em;
+  }
+
+  .frac-stack {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .frac-stack .bar {
+    width: 100%;
+    height: 3px;
+    background: #fff;
+  }
+
+  .classify-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--sub-bg);
+    padding: 8px 13px;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 510px;
+    border: 1px solid var(--border);
+  }
+
+  .mini-choice-btn {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: #0f172a;
+    color: #cbd5e1;
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 0.92rem;
+  }
+
+  .mini-choice-btn.selected {
+    background: var(--purple);
+    color: #0f172a;
+    border-color: #fff;
+  }
+
+  .prop-card {
+    background: var(--sub-bg);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 13px;
+    width: 100%;
+    max-width: 540px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.94rem;
+    font-weight: 800;
+  }
+
+  .vertical-unit-box {
+    background: #1e293b;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 16px;
+    display: inline-grid;
+    grid-template-columns: 30px repeat(4, auto);
+    gap: 6px 7px;
+    align-items: center;
+    justify-items: end;
+    font-size: 1.2rem;
+    font-weight: 900;
+  }
+
+  .vertical-unit-box .v-line {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 3px;
+    background: #f8fafc;
+    margin: 3px 0;
+  }
+
+  .svg-node-pt {
+    cursor: pointer;
+  }
+
+  /* 커스텀 숫자 키패드 */
+  .keypad-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 7px;
+    background: #0f172a;
+    padding: 9px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+
+  .key-btn {
+    background: var(--sub-bg);
+    border: 1px solid var(--border);
+    color: #fff;
+    font-size: 1.2rem;
+    font-weight: 900;
+    padding: 10px 0;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+
+  .key-btn:active {
+    background: var(--blue);
+    color: #0f172a;
+  }
+
+  .key-btn.del {
+    background: rgba(248, 113, 113, 0.22);
+    color: var(--danger);
+    font-size: 0.9rem;
+  }
+
+  .key-btn.tab {
+    background: rgba(251, 191, 36, 0.22);
+    color: var(--gold);
+    font-size: 0.9rem;
+  }
+
+  /* 손글씨 연습장 */
+  .pad-tools {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    background: var(--card-bg);
+    padding: 6px 10px;
+    border-radius: 10px;
+  }
+
+  .pen-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+  }
+
+  .pen-dot.active {
+    border-color: #fff;
+    transform: scale(1.15);
+  }
+
+  .pad-btn {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .pad-btn.active {
+    background: var(--gold);
+    color: #0f172a;
+  }
+
+  .scratch-wrap {
+    width: 100%;
+    height: 310px;
+    background-color: #fefce8;
+    background-image:
+      linear-gradient(to right, rgba(56, 189, 248, 0.22) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(56, 189, 248, 0.22) 1px, transparent 1px);
+    background-size: 22px 22px;
+    border-radius: 12px;
+    border: 2px solid #cbd5e1;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  #scratchCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  .feedback-banner {
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-weight: 800;
+    line-height: 1.6;
+    margin-bottom: 10px;
+    display: none;
+  }
+
+  .feedback-banner.ok {
+    display: block;
+    background: rgba(74, 222, 128, 0.18);
+    border: 1.5px solid var(--green);
+    color: #bbf7d0;
+  }
+
+  .feedback-banner.err {
+    display: block;
+    background: rgba(248, 113, 113, 0.18);
+    border: 1.5px solid var(--danger);
+    color: #fecaca;
+  }
+
+  /* 35차시 빠른 이동 맵 모달 */
+  .warp-unit-card {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+
+  .warp-btns-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .warp-lesson-btn {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--card-bg);
+    color: #e2e8f0;
+    font-size: 0.84rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .warp-lesson-btn.done {
+    background: rgba(74, 222, 128, 0.2);
+    border-color: var(--green);
+    color: #bbf7d0;
+  }
+
+  .cert-paper {
+    background: linear-gradient(145deg, #fffbeb, #fef3c7);
+    color: #1e293b;
+    border: 6px double #d97706;
+    border-radius: 18px;
+    padding: 22px 18px;
+    text-align: center;
+  }
+
+  @media (max-width: 900px) {
+    .quiz-layout {
+      flex-direction: column;
+    }
+    .quiz-right {
+      min-width: 0;
+    }
+    .scratch-wrap {
+      height: 210px;
+    }
+    .minimap-box {
+      top: 108px;
+    }
+    #minimapCanvas {
+      width: 116px;
+      height: 88px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .avatar-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .snack-grid {
+      grid-template-columns: 1fr;
+    }
+    .keypad-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  @media print {
+    body * { visibility: hidden; }
+    #certModal, #certModal * { visibility: visible; }
+    #certModal { position: fixed; inset: 0; background: #fff; }
+    .no-print { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- 2D 탑다운 정령 숲 월드맵 캔버스 -->
+  <canvas id="worldCanvas"></canvas>
+
+  <!-- 상단 HUD -->
+  <div class="hud-top">
+    <div class="hud-group">
+      <div class="hud-pill">
+        <span id="hudAvatarIcon" style="font-size:1.25rem;">🐱</span>
+        <span id="hudPlayerName" style="color:var(--gold);">숲의 탐험가</span>
+        <button onclick="openSetupModal()" style="background:rgba(255,255,255,0.14); border:none; color:var(--blue); border-radius:6px; padding:3px 7px; font-weight:800; cursor:pointer;">변경</button>
+      </div>
+
+      <div class="hud-pill">
+        <span>정령:</span>
+        <span class="mini-spirit-dot" id="hudSpirit1"></span>
+        <span class="mini-spirit-dot" id="hudSpirit2"></span>
+        <span class="mini-spirit-dot" id="hudSpirit3"></span>
+        <span class="mini-spirit-dot" id="hudSpirit4"></span>
+        <span class="mini-spirit-dot" id="hudSpirit5"></span>
+        <span id="hudTotalProgress" style="color:var(--green); margin-left:4px;">0/35차시</span>
+      </div>
+
+      <div class="hud-pill">
+        <span>🪙 간식 코인:</span>
+        <span id="hudCoinAmount" style="color:var(--gold);">0원 / 500원</span>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <button class="hud-btn snack" id="hudSnackBtn" onclick="openSnackShopModal()">🍬 선생님의 간식 상점</button>
+      <button class="hud-btn" onclick="openWarpModal()">🗺️ 전체 지도</button>
+      <button class="hud-btn" onclick="openDexModal()">📖 정령 도감</button>
+      <button class="hud-btn gold" id="hudCertBtn" style="display:none;" onclick="openCertModal()">🏆 수료증</button>
+    </div>
+  </div>
+
+  <!-- 우측 상단 미니맵 -->
+  <div class="minimap-box" onclick="openWarpModal()" title="클릭하면 35차시 전체 지도를 엽니다">
+    <canvas id="minimapCanvas" width="148" height="112"></canvas>
+  </div>
+
+  <!-- 좌측 하단 가상 조이스틱 -->
+  <div class="dpad-container" id="dpadZone">
+    <div class="dpad-arrows">
+      <span style="position:absolute; top:8px; left:50%; transform:translateX(-50%);">▲</span>
+      <span style="position:absolute; bottom:8px; left:50%; transform:translateX(-50%);">▼</span>
+      <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%);">◀</span>
+      <span style="position:absolute; right:10px; top:50%; transform:translateY(-50%);">▶</span>
+    </div>
+    <div class="dpad-knob" id="dpadKnob"></div>
+  </div>
+
+  <!-- 우측 하단 비석 상호작용 플로팅 버튼 -->
+  <div class="interact-panel">
+    <div class="nearby-banner" id="nearbyBanner"></div>
+    <button class="btn-interact" id="interactBtn" onclick="openNearbyStoneQuiz()">✨ 비석 문제 풀기</button>
+  </div>
+
+  <!-- 모달 1: 아바타 선택 & 이름 설정 -->
+  <div class="modal-overlay hidden" id="setupModal">
+    <div class="modal-box" style="text-align:center;">
+      <div style="display:inline-block; background:rgba(251,191,36,0.18); color:var(--gold); padding:4px 12px; border-radius:999px; font-size:0.84rem; font-weight:800;">
+        초등학교 3학년 2학기 수학 · 총 35차시 (전 차시 2문제 이상)
+      </div>
+      <h2 style="margin:10px 0 6px 0; font-size:1.55rem; color:#fff;">🌲 정령 숲 수학 탐험대</h2>
+      <p style="margin:0; color:var(--text-muted); font-size:0.92rem; line-height:1.5;">
+        귀여운 동물 탐험가를 고르고 정령 숲을 걸어 다니며<br>35개의 마법 비석을 깨워 5대 수학 정령을 구출하세요! (정령 1마리당 100원, 총 500원!)
+      </p>
+
+      <div class="avatar-grid" id="avatarSelectGrid"></div>
+
+      <input type="text" id="playerNameInput" class="name-input" placeholder="탐험가 이름 입력 (비워도 바로 출발 가능)" maxlength="12">
+
+      <button class="btn-primary-full" onclick="confirmSetupAndEnter()">
+        🚀 정령 숲 탐험 시작!
+      </button>
+    </div>
+  </div>
+
+  <!-- 모달 2: 비석 문제 풀이 + 모눈종이 연습장 + 숫자 패드 -->
+  <div class="modal-overlay hidden" id="quizModal">
+    <div class="modal-box quiz-modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--border); margin-bottom:12px;">
+        <div>
+          <span class="lesson-tag" id="quizUnitTag"></span>
+          <span id="quizLessonTitle" style="font-weight:900; font-size:1.05rem; margin-left:8px; color:#fff;"></span>
+        </div>
+        <button class="hud-btn" onclick="closeQuizModal()">숲으로 돌아가기 ✕</button>
+      </div>
+
+      <div class="quiz-layout">
+        <!-- 좌측: 문제 & 인터랙티브 풀이 -->
+        <div class="quiz-left">
+          <div>
+            <div class="quiz-prompt" id="quizPromptText"></div>
+            <div class="quiz-workspace" id="quizWorkspace"></div>
+          </div>
+
+          <div>
+            <!-- 커스텀 숫자 키패드 -->
+            <div class="keypad-grid" id="quizKeypad" style="display:none;">
+              <button class="key-btn" onclick="pressKey('1')">1</button>
+              <button class="key-btn" onclick="pressKey('2')">2</button>
+              <button class="key-btn" onclick="pressKey('3')">3</button>
+              <button class="key-btn" onclick="pressKey('4')">4</button>
+              <button class="key-btn" onclick="pressKey('5')">5</button>
+              <button class="key-btn del" onclick="pressKey('BACK')">⬅ 지움</button>
+              <button class="key-btn" onclick="pressKey('6')">6</button>
+              <button class="key-btn" onclick="pressKey('7')">7</button>
+              <button class="key-btn" onclick="pressKey('8')">8</button>
+              <button class="key-btn" onclick="pressKey('9')">9</button>
+              <button class="key-btn" onclick="pressKey('0')">0</button>
+              <button class="key-btn tab" onclick="pressKey('CLR')">지우기</button>
+            </div>
+
+            <div class="feedback-banner" id="quizFeedback"></div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+              <button class="hud-btn" style="background:linear-gradient(135deg,#10b981,#059669); border:none; padding:12px 22px; font-size:1.05rem;" id="btnCheckAns" onclick="submitStoneAnswer()">
+                정답 확인 ✨
+              </button>
+              <button class="hud-btn gold" style="padding:12px 22px; font-size:1.05rem; display:none;" id="btnNextStone" onclick="moveToNextStone()">
+                다음 차시로 ➡️
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측: 모눈종이 손글씨 연습장 -->
+        <div class="quiz-right">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:0.95rem; color:var(--blue);">📝 모눈종이 손글씨 연습장</strong>
+            <span style="font-size:0.78rem; color:var(--text-muted);">터치펜/손가락 필산</span>
+          </div>
+
+          <div class="pad-tools">
+            <div style="display:flex; gap:6px;">
+              <button class="pen-dot active" style="background:#1e293b;" onclick="setPenColor('#1e293b', this)"></button>
+              <button class="pen-dot" style="background:#2563eb;" onclick="setPenColor('#2563eb', this)"></button>
+              <button class="pen-dot" style="background:#dc2626;" onclick="setPenColor('#dc2626', this)"></button>
+              <button class="pen-dot" style="background:#16a34a;" onclick="setPenColor('#16a34a', this)"></button>
+            </div>
+            <div style="display:flex; gap:5px;">
+              <button class="pad-btn" id="btnEraser" onclick="toggleEraser()">지우개</button>
+              <button class="pad-btn" onclick="clearScratchpad()">전체 지우기</button>
+            </div>
+          </div>
+
+          <div class="scratch-wrap" id="scratchWrap">
+            <canvas id="scratchCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달 3: 35차시 전체 지도 & 빠른 순간이동(워프) -->
+  <div class="modal-overlay hidden" id="warpModal">
+    <div class="modal-box" style="max-width:680px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:1.25rem; color:var(--gold);">🗺️ 정령 숲 35차시 전체 지도 (클릭 시 순간이동)</h3>
+        <button class="hud-btn" onclick="closeWarpModal()">닫기 ✕</button>
+      </div>
+      <div id="warpListContainer"></div>
+    </div>
+  </div>
+
+  <!-- 모달 4: 정령 도감 -->
+  <div class="modal-overlay hidden" id="dexModal">
+    <div class="modal-box" style="max-width:640px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:1.25rem; color:var(--gold);">📖 5대 수학 정령 도감</h3>
+        <button class="hud-btn" onclick="closeDexModal()">닫기 ✕</button>
+      </div>
+      <p style="margin:0 0 12px 0; color:var(--text-muted); font-size:0.9rem;">
+        각 구역의 모든 차시 비석을 해결하면 결계가 깨지며 정령이 해방되고 간식 코인 <strong>100원</strong>이 쌓입니다!
+      </p>
+      <div id="dexListContainer" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- 모달 5: 정령 구출 축하 팝업 -->
+  <div class="modal-overlay hidden" id="rescueModal">
+    <div class="modal-box" style="text-align:center; border-color:var(--gold);">
+      <div style="color:var(--green); font-weight:900; font-size:1rem;">🎉 구역 결계 완전 해제! (+100원 획득)</div>
+      <h2 id="rescueTitle" style="color:var(--gold); font-size:1.6rem; margin:8px 0;"></h2>
+      <div id="rescueSpiritSvg" style="width:120px; height:120px; margin:10px auto;"></div>
+      <p id="rescueDesc" style="color:#e2e8f0; line-height:1.6; font-size:0.96rem;"></p>
+      <button class="btn-primary-full" id="btnAfterRescue" style="background:linear-gradient(135deg,#f59e0b,#d97706); margin-top:10px;" onclick="closeRescueModal()">
+        정령과 함께 숲 탐험 계속하기 ✨
+      </button>
+    </div>
+  </div>
+
+  <!-- 모달 6: 35차시 전체 완료 마스터 수료증 -->
+  <div class="modal-overlay hidden" id="certModal">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="cert-paper">
+        <div style="font-size:0.85rem; font-weight:800; color:#b45309; letter-spacing:0.12em;">CERTIFICATE OF MASTERY</div>
+        <h2 style="margin:6px 0 10px 0; font-size:1.48rem; color:#92400e;">
+          초등학교 3학년 2학기<br>정령 숲 수학 마스터 수료증
+        </h2>
+        <div style="font-size:1.22rem; font-weight:900; margin:10px 0;">
+          탐험가: <span id="certNameSpan" style="color:#d97706; text-decoration:underline;"></span>
+        </div>
+        <p style="font-size:0.94rem; line-height:1.65; color:#334155;">
+          위 탐험가는 정령 숲의 <strong>곱셈(8차시)·나눗셈(9차시)·원(4차시)·분수(6차시)·들이와 무게(8차시)</strong> 총 <strong>35차시</strong> 마법 비석을 모두 해결하고 다섯 수학 정령을 구출하였기에 이 수료증을 수여합니다!
+        </p>
+        <div id="certSpiritsRow" style="display:flex; justify-content:center; gap:10px; margin:12px 0;"></div>
+        <div id="certDateSpan" style="font-size:0.85rem; font-weight:800; color:#78350f;"></div>
+      </div>
+      <div class="no-print" style="display:flex; gap:10px; justify-content:center; margin-top:14px;">
+        <button class="hud-btn gold" onclick="window.print()">🖨️ 수료증 인쇄 / PDF 저장</button>
+        <button class="hud-btn" onclick="closeCertModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달 7: 선생님의 간식 상점 -->
+  <div class="modal-overlay hidden" id="snackShopModal">
+    <div class="modal-box" style="max-width:620px; border-color:var(--pink);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:1.28rem; color:#fbcfe8;">🍬 선생님의 간식 상점</h3>
+        <button class="hud-btn" onclick="closeSnackShopModal()">닫기 ✕</button>
+      </div>
+
+      <div id="snackLockedNotice" style="display:none; background:rgba(248,113,113,0.16); border:1.5px solid var(--danger); color:#fecaca; border-radius:14px; padding:12px 14px; font-size:0.9rem; font-weight:800; line-height:1.55; margin-bottom:12px;">
+        🔒 5마리 정령을 모두 모아야(5단원 × 100원 = 500원 달성 시) 간식을 선택할 수 있어요! 현재 모은 정령: <span id="snackSpiritCountText">0/5마리</span>
+      </div>
+
+      <div class="snack-status-bar">
+        <div>보유 금액: <span id="snackBudgetText" style="color:var(--gold);">0원</span> <span style="font-size:0.8rem; color:var(--text-muted);">(단원당 100원 × 5단원)</span></div>
+        <div>담은 금액: <span id="snackSpentText" style="color:var(--pink);">0원</span></div>
+        <div>남은 돈: <span id="snackRemainText" style="color:var(--green);">0원</span></div>
+      </div>
+
+      <div class="snack-grid" id="snackGrid"></div>
+
+      <button class="btn-primary-full" id="btnConfirmSnackOrder" style="background:linear-gradient(135deg,#ec4899,#db2777);" onclick="confirmSnackOrder()">
+        🧾 간식 선택 완료 (선생님께 보여주기)
+      </button>
+
+      <div class="snack-receipt-box" id="snackReceiptBox"></div>
+    </div>
+  </div>
+
+<script>
+/* ==========================================================================
+1. 교과서형 세로 분수 / 대분수 HTML 헬퍼 (슬래시 표기 완전 제거)
+   ========================================================================== */
+function frac(n, d) {
+  return '<span class="tb-frac"><span class="n">' + n + '</span><span class="d">' + d + '</span></span>';
+}
+
+function mfrac(nat, n, d) {
+  return '<span class="tb-mixed"><span class="nat">' + nat + '</span>' + frac(n, d) + '</span>';
+}
+
+/* ==========================================================================
+2. 귀여운 동물 베이스 아바타 8종 및 정령 5종 정의
+   ========================================================================== */
+const AVATARS = [
+  { id: "kitty",    name: "아기 고양이", body: "#f472b6", ear: "#db2777", icon: "🐱", shape: "cat" },
+  { id: "puppy",    name: "꼬마 강아지", body: "#fbbf24", ear: "#d97706", icon: "🐶", shape: "dog" },
+  { id: "bunny",    name: "통통 토끼",   body: "#f8fafc", ear: "#f472b6", icon: "🐰", shape: "bunny" },
+  { id: "fox",      name: "여우 대장",   body: "#fb923c", ear: "#ea580c", icon: "🦊", shape: "fox" },
+  { id: "bear",     name: "꿀곰돌이",   body: "#a16207", ear: "#713f12", icon: "🐻", shape: "bear" },
+  { id: "penguin",  name: "뒤뚱 펭귄",   body: "#38bdf8", ear: "#0284c7", icon: "🐧", shape: "penguin" },
+  { id: "squirrel", name: "도토리 다람쥐", body: "#c084fc", ear: "#9333ea", icon: "🐿️", shape: "squirrel" },
+  { id: "panda",    name: "대나무 판다", body: "#e2e8f0", ear: "#1e293b", icon: "🐼", shape: "panda" }
+];
+
+const SNACKS_MENU = [
+  { id: "yegam", name: "예감", price: 300, icon: "🥔" },
+  { id: "jelly", name: "젤리", price: 200, icon: "🍬" },
+  { id: "waffle", name: "와플", price: 100, icon: "🧇" },
+  { id: "damla", name: "담라", price: 50, icon: "🍭" }
+];
+
+const SPIRIT_SVGS = {
+  1: '<svg viewBox="0 0 100 100" width="100%" height="100%"><circle cx="50" cy="56" r="33" fill="#fb923c"/><path d="M24 38 Q35 8 50 24 Q65 8 76 38 Z" fill="#ef4444"/><path d="M36 34 Q50 14 64 34 Z" fill="#fde047"/><circle cx="38" cy="53" r="5" fill="#0f172a"/><circle cx="62" cy="53" r="5" fill="#0f172a"/><circle cx="40" cy="51" r="2" fill="#fff"/><circle cx="64" cy="51" r="2" fill="#fff"/><path d="M42 66 Q50 74 58 66" stroke="#0f172a" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>',
+  2: '<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M50 12 C72 38 82 52 82 67 C82 84 68 92 50 92 C32 92 18 84 18 67 C18 52 28 38 50 12 Z" fill="#38bdf8"/><ellipse cx="36" cy="46" rx="5" ry="9" transform="rotate(-25 36 46)" fill="#bae6fd" opacity="0.75"/><circle cx="39" cy="60" r="5" fill="#0f172a"/><circle cx="61" cy="60" r="5" fill="#0f172a"/><circle cx="41" cy="58" r="2" fill="#fff"/><circle cx="63" cy="58" r="2" fill="#fff"/><path d="M43 72 Q50 79 57 72" stroke="#0f172a" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>',
+  3: '<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M16 48 Q4 32 24 28 Q36 28 38 44 Z" fill="#a7f3d0"/><path d="M84 48 Q96 32 76 28 Q64 28 62 44 Z" fill="#a7f3d0"/><circle cx="50" cy="54" r="31" fill="#34d399" stroke="#d1fae5" stroke-width="2.5"/><path d="M32 26 Q50 14 68 26" stroke="#fde047" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="39" cy="51" r="4.8" fill="#0f172a"/><circle cx="61" cy="51" r="4.8" fill="#0f172a"/><circle cx="41" cy="49" r="1.8" fill="#fff"/><circle cx="63" cy="49" r="1.8" fill="#fff"/><path d="M43 64 Q50 70 57 64" stroke="#0f172a" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg>',
+  4: '<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M50 10 Q66 24 50 38 Q34 24 50 10 Z" fill="#4ade80"/><path d="M50 18 Q74 16 70 36 Q52 34 50 18 Z" fill="#22c55e"/><circle cx="50" cy="60" r="31" fill="#a3e635"/><circle cx="38" cy="57" r="4.8" fill="#0f172a"/><circle cx="62" cy="57" r="4.8" fill="#0f172a"/><circle cx="40" cy="55" r="1.8" fill="#fff"/><circle cx="64" cy="55" r="1.8" fill="#fff"/><circle cx="31" cy="64" r="4" fill="#f472b6" opacity="0.55"/><circle cx="69" cy="64" r="4" fill="#f472b6" opacity="0.55"/><path d="M43 69 Q50 76 57 69" stroke="#0f172a" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg>',
+  5: '<svg viewBox="0 0 100 100" width="100%" height="100%"><polygon points="50,12 82,36 70,84 30,84 18,36" fill="#c084fc" stroke="#f3e8ff" stroke-width="2.5"/><polygon points="50,12 66,36 50,50 34,36" fill="#e879f9" opacity="0.7"/><circle cx="39" cy="55" r="4.8" fill="#0f172a"/><circle cx="61" cy="55" r="4.8" fill="#0f172a"/><circle cx="41" cy="53" r="1.8" fill="#fff"/><circle cx="63" cy="53" r="1.8" fill="#fff"/><path d="M43 68 Q50 75 57 68" stroke="#0f172a" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg>'
+};
+
+/* ==========================================================================
+3. 3학년 2학기 전체 5개 단원 · 35차시 교과서 문제 (모든 차시 2문제 이상)
+   ========================================================================== */
+const WORLD_W = 2400;
+const WORLD_H = 1800;
+const HUB_POS = { x: 1200, y: 900 };
+
+const UNITS_DATA = [
+  {
+    id: 1,
+    unitLabel: "1단원. 곱셈",
+    zoneName: "🔥 불꽃 화산 지대",
+    spiritName: "불꽃 정령 파이리온",
+    spiritDesc: "곱셈의 뜨거운 불꽃 에너지를 다루는 파이리온이 결계에서 풀려나 탐험가 뒤를 따라다닙니다!",
+    color: "#fb923c",
+    groundColor: "#7c2d12",
+    zoneCenter: { x: 520, y: 420 },
+    spiritPos: { x: 350, y: 270 },
+    stonePositions: [
+      { x: 760, y: 580 }, { x: 640, y: 560 }, { x: 520, y: 560 }, { x: 400, y: 520 },
+      { x: 380, y: 400 }, { x: 500, y: 380 }, { x: 620, y: 360 }, { x: 470, y: 270 }
+    ],
+    questions: [
+      {
+        lesson: "1차시 · (세 자리 수)×(한 자리 수) 올림 없음",
+        type: "mult_vertical_3x1",
+        prompt: "세로셈의 일의 자리부터 차례대로 빈칸에 알맞은 숫자를 채우세요.",
+        problems: [
+          { top: [2, 1, 3], bot: 3, carries: [null, null], ansDigits: [6, 3, 9] },
+          { top: [1, 4, 2], bot: 2, carries: [null, null], ansDigits: [2, 8, 4] }
+        ],
+        hint: "문제 1: 213 × 3 = 639, 문제 2: 142 × 2 = 284입니다. 일의 자리부터 차례로 계산해 보세요!"
+      },
+      {
+        lesson: "2차시 · (세 자리 수)×(한 자리 수) 일의 자리 올림",
+        type: "mult_vertical_3x1",
+        prompt: "일의 자리에서 받아올림이 있는 곱셈입니다. 십의 자리 숫자 위의 받아올림 칸과 답을 차례대로 채우세요.",
+        problems: [
+          { top: [1, 2, 4], bot: 4, carries: [null, 1], ansDigits: [4, 9, 6] },
+          { top: [2, 1, 7], bot: 3, carries: [null, 2], ansDigits: [6, 5, 1] }
+        ],
+        hint: "문제 1: 4×4=16(십의 자리 위 1 올림) → 496! 문제 2: 7×3=21(십의 자리 위 2 올림), 1×3+2=5, 2×3=6 → 651입니다."
+      },
+      {
+        lesson: "3차시 · (세 자리 수)×(한 자리 수) 여러 번 올림",
+        type: "mult_vertical_3x1",
+        prompt: "여러 번 받아올림이 있는 곱셈입니다. 십의 자리와 백의 자리 위의 받아올림 수와 각 자리 숫자를 차례대로 입력하세요.",
+        problems: [
+          { top: [3, 6, 7], bot: 5, carries: [3, 3], ansDigits: [1, 8, 3, 5] },
+          { top: [4, 8, 5], bot: 3, carries: [2, 1], ansDigits: [1, 4, 5, 5] }
+        ],
+        hint: "문제 1: 7×5=35(올림 3), 6×5+3=33(올림 3), 3×5+3=18 → 1835! 문제 2: 5×3=15(올림 1), 8×3+1=25(올림 2), 4×3+2=14 → 1455입니다."
+      },
+      {
+        lesson: "4차시 · (몇십)×(몇십), (몇십몇)×(몇십)",
+        type: "mult_u1_l4_ten",
+        prompt: "곱하는 수가 10배가 될 때 곱의 변화를 생각하며 두 문제의 빈칸에 알맞은 숫자를 채우세요.",
+        hint: "문제 1: 16 × 4 = 64이므로 16 × 40 = 640! 문제 2: 30 × 2 = 60이므로 30 × 20 = 600입니다."
+      },
+      {
+        lesson: "5차시 · (몇)×(몇십몇)",
+        type: "mult_u1_l5_1x2",
+        prompt: "세로셈의 받아올림 칸과 각 자리 숫자를 오른쪽부터 차례대로 채우세요.",
+        problems: [
+          { top: 7, bot: [3, 4], carry10: 2, ansDigits: [2, 3, 8] },
+          { top: 6, bot: [4, 8], carry10: 4, ansDigits: [2, 8, 8] }
+        ],
+        hint: "문제 1: 7×4=28(십의 자리 3 위 올림 2), 7×3+2=23 → 238! 문제 2: 6×8=48(십의 자리 4 위 올림 4), 6×4+4=28 → 288입니다."
+      },
+      {
+        lesson: "6차시 · (몇십몇)×(몇십몇) 올림 한 번",
+        type: "mult_u1_l6_2x2",
+        prompt: "올림이 한 번 있는 두 자리 수 곱셈 세로셈입니다. 받아올림 칸, 부분곱 두 줄, 합계를 차례대로 채우세요.",
+        problems: [
+          { top: [2, 6], bot: [1, 3], carry10: 1, p1: [7, 8], p2: [2, 6], sum: [3, 3, 8] },
+          { top: [1, 7], bot: [2, 3], carry10: 2, p1: [5, 1], p2: [3, 4], sum: [3, 9, 1] }
+        ],
+        hint: "문제 1: 26×3=78(올림 1), 26×10=260 → 338! 문제 2: 17×3=51(올림 2), 17×20=340 → 391입니다."
+      },
+      {
+        lesson: "7차시 · (몇십몇)×(몇십몇) 올림 여러 번",
+        type: "mult_u1_l7_2x2",
+        prompt: "올림이 여러 번 있는 두 자리 수 곱셈 세로셈입니다. 위층·아래층 받아올림 칸과 부분곱, 합계를 차례대로 채우세요.",
+        problems: [
+          {
+            top: [5, 8], bot: [4, 6],
+            c1H: 3, c1T: 4,
+            c2H: 2, c2T: 3,
+            p1: [3, 4, 8], p2: [2, 3, 2], sum: [2, 6, 6, 8]
+          },
+          {
+            top: [6, 7], bot: [3, 5],
+            c1H: 3, c1T: 3,
+            c2H: 2, c2T: 2,
+            p1: [3, 3, 5], p2: [2, 0, 1], sum: [2, 3, 4, 5]
+          }
+        ],
+        hint: "문제 1: 58×6=348(올림 3, 4), 58×40=2320(올림 2, 3) → 2668! 문제 2: 67×5=335(올림 3, 3), 67×30=2010(올림 2, 2) → 2345입니다."
+      },
+      {
+        lesson: "8차시 · 곱셈의 활용",
+        type: "mult_u1_l8_word",
+        prompt: "실생활 문제를 읽고 세로셈 빈칸을 채워 답을 구하세요.",
+        hint: "문제 1: 한 상자에 36개씩 24상자이므로 36 × 24 = 864개! 문제 2: 한 묶음에 25권씩 18묶음이므로 25 × 18 = 450권입니다."
+      }
+    ]
+  },
+  {
+    id: 2,
+    unitLabel: "2단원. 나눗셈",
+    zoneName: "💧 맑은 호수 쉼터",
+    spiritName: "물방울 정령 아쿠아링",
+    spiritDesc: "나눗셈과 검산의 맑은 지혜를 지닌 아쿠아링이 결계에서 풀려났습니다!",
+    color: "#38bdf8",
+    groundColor: "#0c4a6e",
+    zoneCenter: { x: 1880, y: 420 },
+    spiritPos: { x: 2060, y: 260 },
+    stonePositions: [
+      { x: 1620, y: 580 }, { x: 1740, y: 580 }, { x: 1860, y: 580 },
+      { x: 1980, y: 520 }, { x: 2020, y: 400 }, { x: 1900, y: 380 },
+      { x: 1760, y: 380 }, { x: 1780, y: 270 }, { x: 1920, y: 260 }
+    ],
+    questions: [
+      {
+        lesson: "1차시 · (몇십)÷(몇) 내림 없음",
+        type: "div_u2_l1",
+        prompt: "십 모형 나눗셈의 원리를 생각하며 두 문제의 빈칸을 순서대로 채우세요.",
+        hint: "9 ÷ 3 = 3이므로 90 ÷ 3 = 30이고, 8 ÷ 4 = 2이므로 80 ÷ 4 = 20입니다!"
+      },
+      {
+        lesson: "2차시 · (몇십몇)÷(몇) 내림 없음",
+        type: "div_vertical_2d",
+        prompt: "세로셈 계산 순서(몫 → 곱한 수 → 뺀 수 → 내려쓴 수 → 다음 자리 몫 → 곱한 수 → 나머지)대로 빈칸을 채우세요!",
+        problems: [
+          { divisor: 3, dividend: [6, 9], q1: 2, p1: 6, diff1: 0, down: 9, q2: 3, p2: 9, rem: 0 },
+          { divisor: 2, dividend: [8, 4], q1: 4, p1: 8, diff1: 0, down: 4, q2: 2, p2: 4, rem: 0 }
+        ],
+        hint: "69÷3 = 23(나머지 0), 84÷2 = 42(나머지 0)입니다. 몫, 곱한 수, 뺀 수, 내려쓴 수 순서대로 채워 보세요!"
+      },
+      {
+        lesson: "3차시 · (몇십)÷(몇) 내림 있음",
+        type: "div_vertical_2d",
+        prompt: "십의 자리에서 내림이 있는 나눗셈 세로셈을 계산 순서대로 채우세요.",
+        problems: [
+          { divisor: 5, dividend: [7, 0], q1: 1, p1: 5, diff1: 2, down: 0, q2: 4, p2: 20, rem: 0 },
+          { divisor: 6, dividend: [9, 0], q1: 1, p1: 6, diff1: 3, down: 0, q2: 5, p2: 30, rem: 0 }
+        ],
+        hint: "70÷5 = 14(나머지 0), 90÷6 = 15(나머지 0)입니다!"
+      },
+      {
+        lesson: "4차시 · (몇십몇)÷(몇) 내림 있음",
+        type: "div_vertical_2d",
+        prompt: "십의 자리에서 내림이 있는 (몇십몇)÷(몇) 세로셈을 순서대로 채우세요.",
+        problems: [
+          { divisor: 6, dividend: [8, 4], q1: 1, p1: 6, diff1: 2, down: 4, q2: 4, p2: 24, rem: 0 },
+          { divisor: 3, dividend: [7, 5], q1: 2, p1: 6, diff1: 1, down: 5, q2: 5, p2: 15, rem: 0 }
+        ],
+        hint: "84÷6 = 14(나머지 0), 75÷3 = 25(나머지 0)입니다!"
+      },
+      {
+        lesson: "5차시 · 나머지가 있는 (몇십몇)÷(몇) 내림 없음",
+        type: "div_vertical_2d",
+        prompt: "나머지가 있는 나눗셈 세로셈을 계산 순서대로 채우세요.",
+        problems: [
+          { divisor: 4, dividend: [4, 7], q1: 1, p1: 4, diff1: 0, down: 7, q2: 1, p2: 4, rem: 3 },
+          { divisor: 3, dividend: [6, 8], q1: 2, p1: 6, diff1: 0, down: 8, q2: 2, p2: 6, rem: 2 }
+        ],
+        hint: "47÷4 = 11 … 3, 68÷3 = 22 … 2입니다!"
+      },
+      {
+        lesson: "6차시 · 나머지가 있는 (몇십몇)÷(몇) 내림 있음",
+        type: "div_vertical_2d",
+        prompt: "내림과 나머지가 모두 있는 나눗셈 세로셈을 계산 순서대로 채우세요.",
+        problems: [
+          { divisor: 4, dividend: [7, 5], q1: 1, p1: 4, diff1: 3, down: 5, q2: 8, p2: 32, rem: 3 },
+          { divisor: 6, dividend: [9, 5], q1: 1, p1: 6, diff1: 3, down: 5, q2: 5, p2: 30, rem: 5 }
+        ],
+        hint: "75÷4 = 18 … 3, 95÷6 = 15 … 5입니다!"
+      },
+      {
+        lesson: "7차시 · 계산이 맞는지 확인하기 (검산식)",
+        type: "div_check_two_eq",
+        prompt: "나눗셈 계산이 맞는지 확인하는 두 단계 식(① 나누는 수 × 몫, ② 그 값 + 나머지 = 나누어지는 수)을 순서대로 채우세요.",
+        hint: "(1) 34 ÷ 6 = 5 … 4 → 6 × 5 = 30, 30 + 4 = 34! (2) 47 ÷ 5 = 9 … 2 → 5 × 9 = 45, 45 + 2 = 47!"
+      },
+      {
+        lesson: "8차시 · (세 자리 수)÷(한 자리 수)",
+        type: "div_vertical_3d",
+        prompt: "세 자리 수 나눗셈 세로셈을 백의 자리 → 십의 자리 → 일의 자리 계산 순서대로 채우세요!",
+        problems: [
+          {
+            divisor: 3, dividend: [5, 4, 6],
+            q1: 1, p1: 3, diff1: 2, down1: 4,
+            q2: 8, p2: 24, diff2: 0, down2: 6,
+            q3: 2, p3: 6, rem: 0
+          },
+          {
+            divisor: 4, dividend: [7, 3, 6],
+            q1: 1, p1: 4, diff1: 3, down1: 3,
+            q2: 8, p2: 32, diff2: 1, down2: 6,
+            q3: 4, p3: 16, rem: 0
+          }
+        ],
+        hint: "546÷3 = 182 (나머지 0), 736÷4 = 184 (나머지 0)입니다!"
+      },
+      {
+        lesson: "9차시 · 나머지가 있는 (세 자리 수)÷(한 자리 수)",
+        type: "div_vertical_3d",
+        prompt: "나머지가 있는 세 자리 수 나눗셈 세로셈을 계산 순서대로 끝까지 채우세요!",
+        problems: [
+          {
+            divisor: 4, dividend: [5, 2, 7],
+            q1: 1, p1: 4, diff1: 1, down1: 2,
+            q2: 3, p2: 12, diff2: 0, down2: 7,
+            q3: 1, p3: 4, rem: 3
+          },
+          {
+            divisor: 5, dividend: [7, 3, 9],
+            q1: 1, p1: 5, diff1: 2, down1: 3,
+            q2: 4, p2: 20, diff2: 3, down2: 9,
+            q3: 7, p3: 35, rem: 4
+          }
+        ],
+        hint: "527÷4 = 131 … 3, 739÷5 = 147 … 4입니다!"
+      }
+    ]
+  },
+  {
+    id: 3,
+    unitLabel: "3단원. 원",
+    zoneName: "🌪️ 바람의 언덕",
+    spiritName: "바람 정령 실피드",
+    spiritDesc: "원의 중심과 반지름, 지름의 조화를 수호하는 바람 정령 실피드가 해방되었습니다!",
+    color: "#34d399",
+    groundColor: "#065f46",
+    zoneCenter: { x: 480, y: 1320 },
+    spiritPos: { x: 310, y: 1480 },
+    stonePositions: [
+      { x: 700, y: 1180 }, { x: 560, y: 1220 }, { x: 440, y: 1320 }, { x: 420, y: 1460 }
+    ],
+    questions: [
+      {
+        lesson: "1차시 · 원의 중심, 반지름, 지름 찾기와 자유롭게 그리기",
+        type: "circle_u3_l1",
+        prompt: "① 왼쪽 원에서 지름(1개)과 반지름(2개)을 모두 찾아 선택하고, ② 오른쪽 원에서 점을 자유롭게 이어 반지름 2개와 지름 2개를 그려 보세요!",
+        hint: "지름은 원의 중심 ㅇ을 지나는 선분 ㄱㄴ이고, 반지름은 중심 ㅇ과 원 위의 점을 이은 선분 ㅇㄷ, 선분 ㅇㅂ입니다. 오른쪽 원에서도 반지름 2개, 지름 2개를 자유롭게 그려 보세요!"
+      },
+      {
+        lesson: "2차시 · 원의 성질 총정리",
+        type: "circle_u3_l2",
+        prompt: "① 원의 성질 5가지를 완성하고, ② 반지름과 지름의 관계를 이용해 두 문제를 해결하세요.",
+        hint: "① 지름 / 원의 중심 / O / O / 2배 / 반 ② 반지름이 6 cm이면 지름은 12 cm, 지름이 18 cm이면 반지름은 9 cm입니다!"
+      },
+      {
+        lesson: "3차시 · 컴퍼스를 이용하여 원 그리기",
+        type: "multi_input",
+        prompt: "컴퍼스를 벌려 원을 그릴 때의 반지름과 지름 관계를 생각해 두 문제를 해결하세요.",
+        inputs: [
+          { id: "d1", label: "① 컴퍼스를 4 cm만큼 벌려 그린 원의 지름:", suffix: "cm", answer: "8" },
+          { id: "d2", label: "② 지름이 14 cm인 원을 그릴 때 컴퍼스를 벌려야 하는 길이:", suffix: "cm", answer: "7" }
+        ],
+        hint: "컴퍼스를 벌린 길이는 반지름과 같습니다! ① 반지름 4 cm → 지름 8 cm, ② 지름 14 cm → 반지름(컴퍼스 벌린 길이) 7 cm입니다."
+      },
+      {
+        lesson: "4차시 · 원을 이용하여 여러 가지 모양 그리기",
+        type: "circle_u3_l4_dual",
+        prompt: "두 개의 모눈종이 무늬를 보고, 각각 컴퍼스의 침을 꽂아야 하는 격자 교차점을 모눈종이 위에서 직접 클릭해 모두 선택하세요!",
+        ans1: ["3,3", "5,3", "7,3"],
+        ans2: ["4,2", "4,4", "4,6"],
+        hint: "문제 1(가로 꽃잎 무늬): 왼쪽 원(3,3), 가운데 원(5,3), 오른쪽 원(7,3)의 중심 교차점을 클릭! 문제 2(세로 눈사람 무늬): 위 원(4,2), 가운데 원(4,4), 아래 원(4,6)의 중심 교차점을 클릭하세요!"
+      }
+    ]
+  },
+  {
+    id: 4,
+    unitLabel: "4단원. 분수",
+    zoneName: "🌿 고대 분수의 숲",
+    spiritName: "숲속 정령 리프린",
+    spiritDesc: "진분수, 가분수, 대분수의 아름다운 질서를 지키는 숲속 정령 리프린이 해방되었습니다!",
+    color: "#a3e635",
+    groundColor: "#365314",
+    zoneCenter: { x: 1900, y: 1320 },
+    spiritPos: { x: 2080, y: 1480 },
+    stonePositions: [
+      { x: 1660, y: 1180 }, { x: 1800, y: 1180 }, { x: 1940, y: 1220 },
+      { x: 1740, y: 1340 }, { x: 1880, y: 1380 }, { x: 1980, y: 1470 }
+    ],
+    questions: [
+      {
+        lesson: "1차시 · 분수로 나타내어 보기",
+        type: "frac_u4_l1_dual",
+        prompt: "두 색칠 막대를 보고 색칠된 부분을 각각 분수로 나타내세요.",
+        hint: "문제 1: 전체 8칸 중 5칸이므로 " + frac(5, 8) + ", 문제 2: 전체 6칸 중 4칸이므로 " + frac(4, 6) + "입니다!"
+      },
+      {
+        lesson: "2차시 · 분수만큼은 얼마일까요(1) - 개수 묶음",
+        type: "frac_u4_l2_dual",
+        prompt: "전체 개수를 똑같이 나눈 묶음을 보고 분수만큼은 몇 개인지 두 문제를 모두 구하세요.",
+        hint: "문제 1: 사과 12개를 4묶음으로 나눈 것 중 3묶음(" + frac(3, 4) + ")은 9개! 문제 2: 구슬 15개를 5묶음으로 나눈 것 중 2묶음(" + frac(2, 5) + ")은 6개입니다!"
+      },
+      {
+        lesson: "3차시 · 분수만큼은 얼마일까요(2) - 시간과 길이",
+        type: "multi_input",
+        prompt: "시간과 길이의 분수만큼을 각각 구해 빈칸을 채우세요.",
+        inputs: [
+          { id: "time", label: "① 1시간(60분)의 " + frac(2, 3) + " =", suffix: "분", answer: "40" },
+          { id: "len",  label: "② 12 cm의 " + frac(3, 4) + " =", suffix: "cm", answer: "9" }
+        ],
+        hint: "60분을 3묶음으로 나누면 1묶음은 20분이므로 2묶음은 40분입니다! 12 cm를 4묶음으로 나누면 1묶음은 3 cm이므로 3묶음은 9 cm입니다!"
+      },
+      {
+        lesson: "4차시 · 진분수, 가분수, 대분수 알아보기",
+        type: "frac_classify",
+        prompt: "주어진 6개의 분수 카드를 각각 '진분수', '가분수', '대분수'로 선택해 분류하세요.",
+        cards: [
+          { id: "c1", nat: "",  num: 2, den: 5, ans: "진분수" },
+          { id: "c2", nat: "",  num: 7, den: 4, ans: "가분수" },
+          { id: "c3", nat: "1", num: 2, den: 3, ans: "대분수" },
+          { id: "c4", nat: "",  num: 3, den: 3, ans: "가분수" },
+          { id: "c5", nat: "",  num: 5, den: 6, ans: "진분수" },
+          { id: "c6", nat: "2", num: 1, den: 4, ans: "대분수" }
+        ],
+        hint: "분자가 분모보다 작으면 진분수, 분자가 분모와 같거나 크면 가분수, 자연수와 진분수로 이루어지면 대분수입니다!"
+      },
+      {
+        lesson: "5차시 · 대분수와 가분수 바꾸기",
+        type: "frac_mixed_convert",
+        prompt: "대분수 " + mfrac(2, 1, 5) + "을 가분수로, 가분수 " + frac(11, 4) + "을 대분수로 바꾸어 빈칸을 모두 채우세요.",
+        hint: "자연수 2는 " + frac(5, 5) + "가 2개이므로 " + frac(10, 5) + " + " + frac(1, 5) + " = " + frac(11, 5) + "입니다! 또 " + frac(11, 4) + "에서 " + frac(8, 4) + "은 자연수 2이고 " + frac(3, 4) + "이 남으므로 " + mfrac(2, 3, 4) + "입니다!"
+      },
+      {
+        lesson: "6차시 · 분모가 같은 분수의 크기 비교하기",
+        type: "frac_compare",
+        prompt: "네 쌍의 분수 크기를 비교하여 알맞은 부등호(<, =, >)를 각각 선택하세요.",
+        pairs: [
+          {
+            id: "p1",
+            label: "① 진분수 비교",
+            left: { nat: "", num: 4, den: 7 },
+            right: { nat: "", num: 6, den: 7 },
+            ans: "<"
+          },
+          {
+            id: "p2",
+            label: "② 자연수가 다른 대분수",
+            left: { nat: "3", num: 1, den: 5 },
+            right: { nat: "2", num: 4, den: 5 },
+            ans: ">"
+          },
+          {
+            id: "p3",
+            label: "③ 자연수가 같은 대분수",
+            left: { nat: "2", num: 2, den: 6 },
+            right: { nat: "2", num: 5, den: 6 },
+            ans: "<"
+          },
+          {
+            id: "p4",
+            label: "④ 가분수와 대분수",
+            left: { nat: "", num: 9, den: 4 },
+            right: { nat: "2", num: 3, den: 4 },
+            ans: "<"
+          }
+        ],
+        hint: "① " + frac(4, 7) + " < " + frac(6, 7) + " ② " + mfrac(3, 1, 5) + " > " + mfrac(2, 4, 5) + " ③ " + mfrac(2, 2, 6) + " < " + mfrac(2, 5, 6) + " ④ " + frac(9, 4) + " = " + mfrac(2, 1, 4) + " < " + mfrac(2, 3, 4) + "입니다!"
+      }
+    ]
+  },
+  {
+    id: 5,
+    unitLabel: "5단원. 들이와 무게",
+    zoneName: "💎 수정 동굴 광장",
+    spiritName: "보석 정령 크리스탈로",
+    spiritDesc: "들이와 무게의 정확한 단위를 관장하는 보석 정령 크리스탈로가 해방되었습니다!",
+    color: "#c084fc",
+    groundColor: "#4c1d95",
+    zoneCenter: { x: 1200, y: 1460 },
+    spiritPos: { x: 1200, y: 1670 },
+    stonePositions: [
+      { x: 1020, y: 1320 }, { x: 1140, y: 1320 }, { x: 1260, y: 1320 }, { x: 1380, y: 1320 },
+      { x: 1020, y: 1470 }, { x: 1140, y: 1470 }, { x: 1260, y: 1470 }, { x: 1380, y: 1470 }
+    ],
+    questions: [
+      {
+        lesson: "1차시 · 들이를 비교해 보기",
+        type: "beaker_svg",
+        prompt: "비커 가(400 mL), 나(700 mL), 다(550 mL)를 보고 두 물음에 답하세요.",
+        hint: "들이가 가장 많은 비커는 700 mL인 '나', 가장 적은 비커는 400 mL인 '가'이며, 두 비커의 들이 차이는 700 - 400 = 300 mL입니다!"
+      },
+      {
+        lesson: "2차시 · 들이의 단위 알아보기",
+        type: "unit_conv_u5_l2",
+        prompt: "1 L = 1000 mL임을 이용하여 L와 mL를 서로 바꾸어 빈칸을 채우세요.",
+        hint: "2 L 350 mL = 2350 mL이고, 2450 mL는 2000 mL와 450 mL이므로 2 L 450 mL입니다!"
+      },
+      {
+        lesson: "3차시 · 들이를 어림하고 재어 보기",
+        type: "multi_choice_pairs",
+        prompt: "다섯 가지 물건의 들이를 보고 □ 안에 들어갈 알맞은 단위를 각각 선택하세요.",
+        items: [
+          { id: "item1", name: "🧪 작은 물약병: 약 15", options: ["mL", "L"], ans: "mL" },
+          { id: "item2", name: "🐠 거실 큰 어항: 약 50", options: ["mL", "L"], ans: "L" },
+          { id: "item3", name: "🥤 캔 음료수: 약 250", options: ["mL", "L"], ans: "mL" },
+          { id: "item4", name: "🛁 욕조에 가득 채운 물: 약 200", options: ["mL", "L"], ans: "L" },
+          { id: "item5", name: "💧 안약병: 약 10", options: ["mL", "L"], ans: "mL" }
+        ],
+        hint: "물약병(15 mL), 캔 음료수(250 mL), 안약병(10 mL)은 mL를 쓰고, 큰 어항(50 L)과 욕조(200 L)는 L를 씁니다!"
+      },
+      {
+        lesson: "4차시 · 들이의 덧셈과 뺄셈 해 보기",
+        type: "vertical_unit_u5_l4",
+        prompt: "들이의 덧셈과 뺄셈 세로셈을 계산하여 빈칸에 알맞은 수를 넣으세요.",
+        hint: "덧셈: 700 mL + 500 mL = 1200 mL(1 L 받아올림) → 4 L 200 mL! 뺄셈: 4 L에서 1 L(1000 mL)를 받아내림하면 1200 - 600 = 600 mL → 2 L 600 mL!"
+      },
+      {
+        lesson: "5차시 · 무게를 비교해 보기",
+        type: "scale_u5_l5",
+        prompt: "양팔저울 그림을 보고 두 문제를 모두 해결하세요.",
+        hint: "① 사과 1개 = 귤 3개, 배 1개 = 사과 2개이므로 배 1개 = 귤 6개! ② 가장 무거운 과일은 배(귤 6개 무게), 가장 가벼운 과일은 귤(1개 무게)입니다."
+      },
+      {
+        lesson: "6차시 · 무게의 단위 알아보기",
+        type: "unit_conv_u5_l6",
+        prompt: "1 kg = 1000 g, 1 t = 1000 kg임을 이용하여 빈칸에 알맞은 수를 모두 채우세요.",
+        hint: "3 kg 400 g = 3400 g, 5200 g = 5 kg 200 g, 2 t 500 kg = 2500 kg, 4000 kg = 4 t입니다!"
+      },
+      {
+        lesson: "7차시 · 무게를 어림하고 재어 보기",
+        type: "multi_choice_pairs",
+        prompt: "다섯 가지 대상의 무게를 보고 □ 안에 들어갈 알맞은 단위를 각각 선택하세요.",
+        items: [
+          { id: "w1", name: "🐶 강아지: 약 9", options: ["g", "kg", "t"], ans: "kg" },
+          { id: "w2", name: "📘 수학 교과서: 약 400", options: ["g", "kg", "t"], ans: "g" },
+          { id: "w3", name: "⛵ 바다 위 요트: 약 3", options: ["g", "kg", "t"], ans: "t" },
+          { id: "w4", name: "🧽 지우개 한 개: 약 20", options: ["g", "kg", "t"], ans: "g" },
+          { id: "w5", name: "🐘 코끼리: 약 5", options: ["g", "kg", "t"], ans: "t" }
+        ],
+        hint: "수학 교과서(400 g)와 지우개(20 g)는 g, 강아지(9 kg)는 kg, 요트(3 t)와 코끼리(5 t)는 t을 씁니다!"
+      },
+      {
+        lesson: "8차시 · 무게의 덧셈과 뺄셈 해 보기",
+        type: "vertical_unit_u5_l8",
+        prompt: "무게의 덧셈과 뺄셈 세로셈을 계산하여 빈칸에 알맞은 수를 넣으세요.",
+        hint: "덧셈: 700 g + 600 g = 1300 g(1 kg 받아올림) → 6 kg 300 g! 뺄셈: 4 kg에서 1 kg(1000 g)을 받아내림하면 1200 - 600 = 600 g → 2 kg 600 g!"
+      }
+    ]
+  }
+];
+
+/* ==========================================================================
+4. 상태 저장 및 월드맵 엔진 변수
+   ========================================================================== */
+const STORAGE_KEY = "math_spirit_forest_rpg_g3s2_v3";
+
+let saveData = {
+  playerName: "",
+  avatarId: "kitty",
+  solvedStones: [],
+  rescuedUnits: [],
+  certShown: false,
+  snackCart: { yegam: 0, jelly: 0, waffle: 0, damla: 0 },
+  snackConfirmed: false
+};
+
+let allStones = [];
+
+let player = {
+  x: HUB_POS.x,
+  y: HUB_POS.y,
+  speed: 260,
+  walkPhase: 0,
+  facing: 1,
+  targetPos: null,
+  trail: []
+};
+
+let keysDown = {};
+let joyVec = { x: 0, y: 0 };
+let nearbyStone = null;
+let activeStone = null;
+
+let quizState = {
+  selectedChoice: null,
+  customMap: {},
+  activeField: null,
+  orderedFields: [],
+  solvedNow: false
+};
+
+const trees = [];
+const flowers = [];
+
+function generateForestDecor() {
+  for (let i = 0; i < 95; i++) {
+    const tx = (i * 257) % (WORLD_W - 160) + 80;
+    const ty = (i * 389) % (WORLD_H - 160) + 80;
+    const distHub = Math.hypot(tx - HUB_POS.x, ty - HUB_POS.y);
+    const nearZone = UNITS_DATA.some(function(u) {
+      return Math.hypot(tx - u.zoneCenter.x, ty - u.zoneCenter.y) < 330;
+    });
+    if (distHub > 240 && !nearZone) {
+      trees.push({ x: tx, y: ty, scale: 0.85 + (i % 4) * 0.12, type: i % 2 });
+    }
+  }
+  const fColors = ["#fde047", "#f472b6", "#ffffff", "#38bdf8"];
+  for (let i = 0; i < 140; i++) {
+    const fx = (i * 193 + 50) % (WORLD_W - 100) + 50;
+    const fy = (i * 311 + 40) % (WORLD_H - 100) + 40;
+    flowers.push({ x: fx, y: fy, color: fColors[i % fColors.length] });
+  }
+}
+
+function buildAllStones() {
+  allStones = [];
+  UNITS_DATA.forEach(function(unit) {
+    unit.questions.forEach(function(q, idx) {
+      const pos = unit.stonePositions[idx];
+      allStones.push({
+        key: unit.id + "-" + idx,
+        unitId: unit.id,
+        qIndex: idx,
+        x: pos.x,
+        y: pos.y,
+        unit: unit,
+        question: q
+      });
+    });
+  });
+}
+
+function loadSaveData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      saveData = Object.assign({}, saveData, parsed);
+      saveData.snackCart = Object.assign({ yegam: 0, jelly: 0, waffle: 0, damla: 0 }, parsed.snackCart || {});
+    }
+  } catch (e) {}
+}
+
+function writeSaveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+  } catch (e) {}
+}
+
+function getEarnedCoins() {
+  return saveData.rescuedUnits.length * 100;
+}
+
+function getSpentCoins() {
+  return SNACKS_MENU.reduce(function(sum, s) {
+    return sum + (saveData.snackCart[s.id] || 0) * s.price;
+  }, 0);
+}
+
+/* ==========================================================================
+5. 초기화 & 아바타 선택 모달
+   ========================================================================== */
+let worldCanvas, worldCtx, miniCanvas, miniCtx;
+let lastTime = 0;
+
+window.onload = function () {
+  loadSaveData();
+  buildAllStones();
+  generateForestDecor();
+
+  worldCanvas = document.getElementById("worldCanvas");
+  worldCtx = worldCanvas.getContext("2d");
+  miniCanvas = document.getElementById("minimapCanvas");
+  miniCtx = miniCanvas.getContext("2d");
+
+  resizeWorldCanvas();
+  window.addEventListener("resize", resizeWorldCanvas);
+
+  initJoystick();
+  initWorldTouchAndKeys();
+  initScratchpad();
+  updateHudUI();
+
+  if (!saveData.playerName) {
+    openSetupModal();
+  }
+
+  lastTime = performance.now();
+  requestAnimationFrame(gameLoop);
+};
+
+function resizeWorldCanvas() {
+  worldCanvas.width = window.innerWidth;
+  worldCanvas.height = window.innerHeight;
+}
+
+function openSetupModal() {
+  const grid = document.getElementById("avatarSelectGrid");
+  grid.innerHTML = "";
+  AVATARS.forEach(function(av) {
+    const card = document.createElement("div");
+    card.className = "avatar-card" + (saveData.avatarId === av.id ? " selected" : "");
+    card.innerHTML =
+      '<div style="font-size:2.2rem; margin-bottom:4px;">' + av.icon + '</div>' +
+      '<div style="font-size:0.84rem; font-weight:900; color:#fff;">' + av.name + '</div>';
+    card.onclick = function() {
+      saveData.avatarId = av.id;
+      document.querySelectorAll(".avatar-card").forEach(function(c) { c.classList.remove("selected"); });
+      card.classList.add("selected");
+    };
+    grid.appendChild(card);
+  });
+
+  document.getElementById("playerNameInput").value = saveData.playerName || "";
+  document.getElementById("setupModal").classList.remove("hidden");
+}
+
+function confirmSetupAndEnter() {
+  const inputVal = document.getElementById("playerNameInput").value.trim();
+  saveData.playerName = inputVal || "숲의 탐험가";
+  writeSaveData();
+  updateHudUI();
+  document.getElementById("setupModal").classList.add("hidden");
+}
+
+function updateHudUI() {
+  const av = AVATARS.find(function(a) { return a.id === saveData.avatarId; }) || AVATARS[0];
+  document.getElementById("hudAvatarIcon").innerText = av.icon;
+  document.getElementById("hudPlayerName").innerText = saveData.playerName || "숲의 탐험가";
+
+  [1, 2, 3, 4, 5].forEach(function(id) {
+    const dot = document.getElementById("hudSpirit" + id);
+    dot.innerHTML = SPIRIT_SVGS[id];
+    if (saveData.rescuedUnits.includes(id)) dot.classList.add("unlocked");
+    else dot.classList.remove("unlocked");
+  });
+
+  document.getElementById("hudTotalProgress").innerText = saveData.solvedStones.length + "/35차시";
+  document.getElementById("hudCoinAmount").innerText = getEarnedCoins() + "원 / 500원";
+  document.getElementById("hudCertBtn").style.display = saveData.solvedStones.length === 35 ? "inline-block" : "none";
+}
+
+/* ==========================================================================
+6. 조작 시스템 (가상 조이스틱 + 캔버스 터치 이동/비석 클릭 + 키보드)
+   ========================================================================== */
+function initJoystick() {
+  const zone = document.getElementById("dpadZone");
+  const knob = document.getElementById("dpadKnob");
+  let activeTouchId = null;
+
+  function updateKnob(clientX, clientY) {
+    const rect = zone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const maxR = 44;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    knob.style.transform = "translate(" + dx + "px, " + dy + "px)";
+    joyVec.x = dist > 8 ? dx / maxR : 0;
+    joyVec.y = dist > 8 ? dy / maxR : 0;
+    if (joyVec.x !== 0 || joyVec.y !== 0) {
+      player.targetPos = null;
+    }
+  }
+
+  function resetKnob() {
+    activeTouchId = null;
+    knob.style.transform = "translate(0px, 0px)";
+    joyVec.x = 0;
+    joyVec.y = 0;
+  }
+
+  zone.addEventListener("pointerdown", function(e) {
+    zone.setPointerCapture(e.pointerId);
+    activeTouchId = e.pointerId;
+    updateKnob(e.clientX, e.clientY);
+  });
+
+  zone.addEventListener("pointermove", function(e) {
+    if (e.pointerId === activeTouchId) {
+      updateKnob(e.clientX, e.clientY);
+    }
+  });
+
+  zone.addEventListener("pointerup", function(e) {
+    if (e.pointerId === activeTouchId) resetKnob();
+  });
+  zone.addEventListener("pointercancel", function(e) {
+    if (e.pointerId === activeTouchId) resetKnob();
+  });
+}
+
+function isAnyModalOpen() {
+  return !document.getElementById("setupModal").classList.contains("hidden") ||
+         !document.getElementById("quizModal").classList.contains("hidden") ||
+         !document.getElementById("warpModal").classList.contains("hidden") ||
+         !document.getElementById("dexModal").classList.contains("hidden") ||
+         !document.getElementById("rescueModal").classList.contains("hidden") ||
+         !document.getElementById("certModal").classList.contains("hidden") ||
+         !document.getElementById("snackShopModal").classList.contains("hidden");
+}
+
+function initWorldTouchAndKeys() {
+  worldCanvas.addEventListener("pointerdown", function(e) {
+    if (isAnyModalOpen()) return;
+    const camX = player.x - worldCanvas.width / 2;
+    const camY = player.y - worldCanvas.height / 2;
+    const wx = e.clientX + camX;
+    const wy = e.clientY + camY;
+
+    const clickedStone = allStones.find(function(s) {
+      return Math.hypot(s.x - wx, s.y - wy) < 42;
+    });
+    if (clickedStone) {
+      if (Math.hypot(clickedStone.x - player.x, clickedStone.y - player.y) < 110) {
+        openStoneQuiz(clickedStone);
+      } else {
+        player.targetPos = { x: clickedStone.x, y: clickedStone.y + 38, autoOpenStone: clickedStone };
+      }
+      return;
+    }
+
+    player.targetPos = {
+      x: Math.max(60, Math.min(WORLD_W - 60, wx)),
+      y: Math.max(60, Math.min(WORLD_H - 60, wy)),
+      autoOpenStone: null
+    };
+  });
+
+  window.addEventListener("keydown", function(e) {
+    if (!document.getElementById("quizModal").classList.contains("hidden")) {
+      if (e.key >= "0" && e.key <= "9") pressKey(e.key);
+      else if (e.key === "Backspace") pressKey("BACK");
+      else if (e.key === "Tab") { e.preventDefault(); focusNextField(); }
+      else if (e.key === "Enter") {
+        if (!quizState.solvedNow) submitStoneAnswer();
+        else moveToNextStone();
+      }
+      return;
+    }
+
+    if (isAnyModalOpen()) return;
+
+    keysDown[e.key.toLowerCase()] = true;
+    player.targetPos = null;
+
+    if ((e.key === " " || e.key === "Enter") && nearbyStone) {
+      e.preventDefault();
+      openStoneQuiz(nearbyStone);
+    }
+  });
+
+  window.addEventListener("keyup", function(e) {
+    keysDown[e.key.toLowerCase()] = false;
+  });
+}
+
+/* ==========================================================================
+7. 2D 월드맵 업데이트 및 렌더링 루프
+   ========================================================================== */
+function gameLoop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (!isAnyModalOpen()) {
+    updatePlayer(dt);
+  }
+  renderWorld(now);
+  renderMinimap();
+
+  requestAnimationFrame(gameLoop);
+}
+
+function updatePlayer(dt) {
+  let vx = joyVec.x;
+  let vy = joyVec.y;
+
+  if (keysDown["arrowleft"] || keysDown["a"]) vx -= 1;
+  if (keysDown["arrowright"] || keysDown["d"]) vx += 1;
+  if (keysDown["arrowup"] || keysDown["w"]) vy -= 1;
+  if (keysDown["arrowdown"] || keysDown["s"]) vy += 1;
+
+  if (vx !== 0 || vy !== 0) {
+    const len = Math.hypot(vx, vy);
+    if (len > 1) { vx /= len; vy /= len; }
+    movePlayerBy(vx * player.speed * dt, vy * player.speed * dt);
+  } else if (player.targetPos) {
+    const dx = player.targetPos.x - player.x;
+    const dy = player.targetPos.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 10) {
+      const stoneToOpen = player.targetPos.autoOpenStone;
+      player.targetPos = null;
+      if (stoneToOpen) openStoneQuiz(stoneToOpen);
+    } else {
+      movePlayerBy((dx / dist) * player.speed * dt, (dy / dist) * player.speed * dt);
+    }
+  }
+
+  let closest = null;
+  let minD = 95;
+  allStones.forEach(function(s) {
+    const d = Math.hypot(s.x - player.x, s.y - player.y);
+    if (d < minD) {
+      minD = d;
+      closest = s;
+    }
+  });
+  nearbyStone = closest;
+
+  const banner = document.getElementById("nearbyBanner");
+  const btn = document.getElementById("interactBtn");
+  if (nearbyStone) {
+    const isDone = saveData.solvedStones.includes(nearbyStone.key);
+    banner.style.display = "block";
+    banner.innerText = nearbyStone.unit.unitLabel + " · " + (nearbyStone.qIndex + 1) + "차시 비석" + (isDone ? " (해결 완료 ✓)" : "");
+    btn.style.display = "block";
+    btn.innerText = isDone ? ("🔄 " + (nearbyStone.qIndex + 1) + "차시 다시 풀기") : ("✨ " + (nearbyStone.qIndex + 1) + "차시 문제 풀기");
+  } else {
+    banner.style.display = "none";
+    btn.style.display = "none";
+  }
+}
+
+function movePlayerBy(dx, dy) {
+  player.x = Math.max(55, Math.min(WORLD_W - 55, player.x + dx));
+  player.y = Math.max(55, Math.min(WORLD_H - 55, player.y + dy));
+  if (dx < -0.2) player.facing = -1;
+  else if (dx > 0.2) player.facing = 1;
+  player.walkPhase += Math.hypot(dx, dy) * 0.08;
+
+  if (player.trail.length === 0 || Math.hypot(player.x - player.trail[0].x, player.y - player.trail[0].y) > 8) {
+    player.trail.unshift({ x: player.x, y: player.y });
+    if (player.trail.length > 90) player.trail.pop();
+  }
+}
+
+function renderWorld(now) {
+  const ctx = worldCtx;
+  const W = worldCanvas.width;
+  const H = worldCanvas.height;
+  const camX = player.x - W / 2;
+  const camY = player.y - H / 2;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(-camX, -camY);
+
+  ctx.fillStyle = "#166534";
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  ctx.strokeStyle = "#052e16";
+  ctx.lineWidth = 40;
+  ctx.strokeRect(20, 20, WORLD_W - 40, WORLD_H - 40);
+
+  UNITS_DATA.forEach(function(u) {
+    ctx.beginPath();
+    ctx.arc(u.zoneCenter.x, u.zoneCenter.y, 330, 0, Math.PI * 2);
+    ctx.fillStyle = u.groundColor + "aa";
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = u.color + "88";
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(15,23,42,0.85)";
+    roundRect(ctx, u.zoneCenter.x - 135, u.zoneCenter.y - 315, 270, 44, 14);
+    ctx.fill();
+    ctx.strokeStyle = u.color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 16px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(u.zoneName + " (" + u.unitLabel + ")", u.zoneCenter.x, u.zoneCenter.y - 287);
+  });
+
+  ctx.lineCap = "round";
+  UNITS_DATA.forEach(function(u) {
+    ctx.beginPath();
+    ctx.moveTo(HUB_POS.x, HUB_POS.y);
+    ctx.lineTo(u.zoneCenter.x, u.zoneCenter.y);
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 56;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(HUB_POS.x, HUB_POS.y);
+    ctx.lineTo(u.zoneCenter.x, u.zoneCenter.y);
+    ctx.strokeStyle = "#fde68a";
+    ctx.lineWidth = 42;
+    ctx.stroke();
+  });
+
+  ctx.beginPath();
+  ctx.arc(HUB_POS.x, HUB_POS.y, 145, 0, Math.PI * 2);
+  ctx.fillStyle = "#fef3c7";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(HUB_POS.x, HUB_POS.y, 68, 0, Math.PI * 2);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fill();
+  ctx.strokeStyle = "#e0f2fe";
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "900 15px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("✨ 정령의 샘 광장", HUB_POS.x, u_hubLabelY());
+
+  flowers.forEach(function(f) {
+    ctx.fillStyle = f.color;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  if (player.targetPos) {
+    const r = 14 + Math.sin(now * 0.01) * 4;
+    ctx.beginPath();
+    ctx.arc(player.targetPos.x, player.targetPos.y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  UNITS_DATA.forEach(function(u) {
+    ctx.beginPath();
+    u.stonePositions.forEach(function(p, idx) {
+      if (idx === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    });
+    ctx.setLineDash([8, 8]);
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  allStones.forEach(function(s) {
+    const isDone = saveData.solvedStones.includes(s.key);
+    const isNear = nearbyStone && nearbyStone.key === s.key;
+
+    ctx.beginPath();
+    ctx.arc(s.x, s.y + 8, isNear ? 34 : 26, 0, Math.PI * 2);
+    ctx.fillStyle = isDone ? "rgba(251, 191, 36, 0.35)" : "rgba(56, 189, 248, 0.25)";
+    ctx.fill();
+
+    ctx.fillStyle = isDone ? "#f59e0b" : "#334155";
+    ctx.strokeStyle = isDone ? "#fef08a" : s.unit.color;
+    ctx.lineWidth = isNear ? 4 : 2.5;
+    roundRect(ctx, s.x - 20, s.y - 26, 40, 44, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 15px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(String(s.qIndex + 1), s.x, s.y + 1);
+
+    ctx.fillStyle = isDone ? "#fde047" : "#e2e8f0";
+    ctx.font = "800 12px sans-serif";
+    ctx.fillText(isDone ? ((s.qIndex + 1) + "차시 ✓") : ((s.qIndex + 1) + "차시"), s.x, s.y + 34);
+  });
+
+  UNITS_DATA.forEach(function(u) {
+    if (!saveData.rescuedUnits.includes(u.id)) {
+      const floatY = Math.sin(now * 0.004 + u.id) * 6;
+      drawSpiritSprite(ctx, u.id, u.spiritPos.x, u.spiritPos.y + floatY, 30);
+
+      ctx.beginPath();
+      ctx.arc(u.spiritPos.x, u.spiritPos.y, 44, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+      ctx.fill();
+      ctx.strokeStyle = "#7dd3fc";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "800 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("🔒 " + u.spiritName, u.spiritPos.x, u.spiritPos.y + 58);
+    }
+  });
+
+  trees.forEach(function(t) {
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.beginPath();
+    ctx.ellipse(t.x, t.y + 22, 24 * t.scale, 10 * t.scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#78350f";
+    ctx.fillRect(t.x - 6 * t.scale, t.y, 12 * t.scale, 22 * t.scale);
+
+    ctx.fillStyle = t.type === 0 ? "#15803d" : "#16a34a";
+    ctx.beginPath();
+    ctx.arc(t.x, t.y - 8 * t.scale, 24 * t.scale, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  saveData.rescuedUnits.forEach(function(uid, idx) {
+    const trailIdx = Math.min(player.trail.length - 1, (idx + 1) * 7);
+    const pos = player.trail[trailIdx] || { x: player.x - 36 * (idx + 1), y: player.y };
+    const bob = Math.sin(now * 0.006 + idx) * 5;
+    drawSpiritSprite(ctx, uid, pos.x, pos.y - 12 + bob, 20);
+  });
+
+  drawPlayerAvatar(ctx, player.x, player.y);
+
+  ctx.restore();
+}
+
+function u_hubLabelY() {
+  return HUB_POS.y + 94;
+}
+
+function drawPlayerAvatar(ctx, x, y) {
+  const av = AVATARS.find(function(a) { return a.id === saveData.avatarId; }) || AVATARS[0];
+  const bob = Math.abs(Math.sin(player.walkPhase)) * 4;
+
+  ctx.fillStyle = "rgba(0,0,0,0.32)";
+  ctx.beginPath();
+  ctx.ellipse(x, y + 22, 18, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(x, y - bob);
+
+  // 몸통
+  ctx.fillStyle = av.body;
+  roundRect(ctx, -14, -4, 28, 24, 9);
+  ctx.fill();
+
+  // 동물 귀 (8종 맞춤)
+  ctx.fillStyle = av.ear;
+  if (av.shape === "bunny") {
+    roundRect(ctx, -11, -44, 7, 18, 3.5);
+    ctx.fill();
+    roundRect(ctx, 4, -44, 7, 18, 3.5);
+    ctx.fill();
+  } else if (av.shape === "dog") {
+    roundRect(ctx, -19, -22, 7, 15, 3.5);
+    ctx.fill();
+    roundRect(ctx, 12, -22, 7, 15, 3.5);
+    ctx.fill();
+  } else if (av.shape === "penguin") {
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath();
+    ctx.moveTo(-4, -12); ctx.lineTo(4, -12); ctx.lineTo(0, -6);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(-13, -21); ctx.lineTo(-8, -34); ctx.lineTo(-2, -25);
+    ctx.moveTo(13, -21); ctx.lineTo(8, -34); ctx.lineTo(2, -25);
+    ctx.fill();
+  }
+
+  // 얼굴
+  ctx.fillStyle = av.body;
+  ctx.beginPath();
+  ctx.arc(0, -14, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.45)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // 눈
+  const eyeOffset = player.facing * 3;
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.arc(-5 + eyeOffset, -14, 2.3, 0, Math.PI * 2);
+  ctx.arc(5 + eyeOffset, -14, 2.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 이름표
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  roundRect(ctx, -44, -56, 88, 20, 8);
+  ctx.fill();
+  ctx.fillStyle = "#fde047";
+  ctx.font = "900 11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(saveData.playerName || "숲의 탐험가", 0, -42);
+
+  ctx.restore();
+}
+
+function drawSpiritSprite(ctx, unitId, x, y, r) {
+  const colors = { 1: "#fb923c", 2: "#38bdf8", 3: "#34d399", 4: "#a3e635", 5: "#c084fc" };
+  ctx.fillStyle = colors[unitId] || "#fbbf24";
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.arc(x - r * 0.3, y - r * 0.1, r * 0.14, 0, Math.PI * 2);
+  ctx.arc(x + r * 0.3, y - r * 0.1, r * 0.14, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function renderMinimap() {
+  const ctx = miniCtx;
+  const mw = miniCanvas.width;
+  const mh = miniCanvas.height;
+  const sx = mw / WORLD_W;
+  const sy = mh / WORLD_H;
+
+  ctx.fillStyle = "#14532d";
+  ctx.fillRect(0, 0, mw, mh);
+
+  UNITS_DATA.forEach(function(u) {
+    ctx.fillStyle = u.color + "88";
+    ctx.beginPath();
+    ctx.arc(u.zoneCenter.x * sx, u.zoneCenter.y * sy, 18, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  allStones.forEach(function(s) {
+    const done = saveData.solvedStones.includes(s.key);
+    ctx.fillStyle = done ? "#fde047" : "#e2e8f0";
+    ctx.fillRect(s.x * sx - 1.5, s.y * sy - 1.5, 3, 3);
+  });
+
+  ctx.fillStyle = "#ef4444";
+  ctx.beginPath();
+  ctx.arc(player.x * sx, player.y * sy, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/* ==========================================================================
+8. 비석 문제 모달 오픈 및 35차시 전 유형 렌더링 (모든 차시 2문제 이상)
+   ========================================================================== */
+function openNearbyStoneQuiz() {
+  if (nearbyStone) openStoneQuiz(nearbyStone);
+}
+
+function makeOrderBox(ans, orderNum, isCarry, placeholderText) {
+  const cls = isCarry === "row2" ? "digit-box carry-row2" : (isCarry ? "digit-box carry" : "digit-box");
+  return '<input type="text" readonly class="' + cls + '" data-ans="' + ans + '" data-order="' + orderNum + '" data-single="1" placeholder="' + (placeholderText || "?") + '" onclick="setActiveField(this)">';
+}
+
+function openStoneQuiz(stone) {
+  activeStone = stone;
+  const q = stone.question;
+
+  quizState = {
+    selectedChoice: null,
+    customMap: {},
+    activeField: null,
+    orderedFields: [],
+    solvedNow: false
+  };
+
+  document.getElementById("quizUnitTag").innerText = stone.unit.unitLabel;
+  document.getElementById("quizLessonTitle").innerText = q.lesson;
+  document.getElementById("quizPromptText").innerHTML = q.prompt;
+
+  const fb = document.getElementById("quizFeedback");
+  fb.className = "feedback-banner";
+  fb.style.display = "none";
+
+  document.getElementById("btnCheckAns").style.display = "inline-block";
+  document.getElementById("btnNextStone").style.display = "none";
+
+  const ws = document.getElementById("quizWorkspace");
+  ws.innerHTML = "";
+  let useKeypad = false;
+
+  if (q.type === "mult_vertical_3x1") {
+    useKeypad = true;
+    const gridWrap = document.createElement("div");
+    gridWrap.className = "dual-prob-grid";
+    let seq = 1;
+
+    q.problems.forEach(function(p, pIdx) {
+      const card = document.createElement("div");
+      card.className = "prob-card";
+
+      const has4 = p.ansDigits.length === 4;
+      let ordOnes, ordTens, ordHunds, ordThous, ordCarryTens, ordCarryHunds;
+
+      if (p.carries[0] === null && p.carries[1] === null) {
+        ordOnes = seq++;
+        ordTens = seq++;
+        ordHunds = seq++;
+      } else if (p.carries[0] === null && p.carries[1] !== null) {
+        ordOnes = seq++;
+        ordCarryTens = seq++;
+        ordTens = seq++;
+        ordHunds = seq++;
+      } else {
+        ordOnes = seq++;
+        ordCarryTens = seq++;
+        ordTens = seq++;
+        ordCarryHunds = seq++;
+        ordHunds = seq++;
+        if (has4) ordThous = seq++;
+      }
+
+      const c100 = p.carries[0] !== null ? makeOrderBox(String(p.carries[0]), ordCarryHunds, true, "올림") : '<span></span>';
+      const c10  = p.carries[1] !== null ? makeOrderBox(String(p.carries[1]), ordCarryTens, true, "올림") : '<span></span>';
+
+      const d0 = has4 ? makeOrderBox(String(p.ansDigits[0]), ordThous, false) : '<span></span>';
+      const d1 = makeOrderBox(String(p.ansDigits[has4 ? 1 : 0]), ordHunds, false);
+      const d2 = makeOrderBox(String(p.ansDigits[has4 ? 2 : 1]), ordTens, false);
+      const d3 = makeOrderBox(String(p.ansDigits[has4 ? 3 : 2]), ordOnes, false);
+
+      card.innerHTML =
+        '<div class="prob-badge">문제 ' + (pIdx + 1) + ' (' + p.top.join("") + ' × ' + p.bot + ')</div>' +
+        '<div class="mult-grid" style="grid-template-columns: 36px 36px 36px 36px;">' +
+          '<span></span>' + c100 + c10 + '<span></span>' +
+          '<span></span><span>' + p.top[0] + '</span><span>' + p.top[1] + '</span><span>' + p.top[2] + '</span>' +
+          '<span>×</span><span></span><span></span><span>' + p.bot + '</span>' +
+          '<div class="mult-line"></div>' +
+          d0 + d1 + d2 + d3 +
+        '</div>';
+      gridWrap.appendChild(card);
+    });
+    ws.appendChild(gridWrap);
+  }
+  else if (q.type === "mult_u1_l4_ten") {
+    useKeypad = true;
+    ws.innerHTML =
+      '<div class="dual-prob-grid">' +
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 1</div>' +
+          '<div class="inline-row" style="font-size:1.25rem;"><span>16 × 4 = 64</span></div>' +
+          '<div style="color:var(--gold); font-weight:900;">⬇ 10배</div>' +
+          '<div class="inline-row" style="font-size:1.25rem;">' +
+            '<span>16 × 40 = 64</span>' +
+            makeOrderBox("0", 1, false) +
+          '</div>' +
+        '</div>' +
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 2</div>' +
+          '<div class="inline-row" style="font-size:1.25rem;"><span>30 × 2 = 60</span></div>' +
+          '<div style="color:var(--gold); font-weight:900;">⬇ 10배</div>' +
+          '<div class="inline-row" style="font-size:1.25rem;">' +
+            '<span>30 × 20 =</span>' +
+            makeOrderBox("6", 2, false) +
+            makeOrderBox("0", 3, false) +
+            makeOrderBox("0", 4, false) +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "mult_u1_l5_1x2") {
+    useKeypad = true;
+    const gridWrap = document.createElement("div");
+    gridWrap.className = "dual-prob-grid";
+    let seq = 1;
+
+    q.problems.forEach(function(p, idx) {
+      const oOnes = seq++;
+      const oCarry = seq++;
+      const oTens = seq++;
+      const oHunds = seq++;
+
+      const card = document.createElement("div");
+      card.className = "prob-card";
+      card.innerHTML =
+        '<div class="prob-badge">문제 ' + (idx + 1) + ' (' + p.top + ' × ' + p.bot.join("") + ')</div>' +
+        '<div class="mult-grid" style="grid-template-columns: 36px 36px 36px 36px;">' +
+          '<span></span><span></span>' + makeOrderBox(String(p.carry10), oCarry, true, "올림") + '<span></span>' +
+          '<span></span><span></span><span></span><span>' + p.top + '</span>' +
+          '<span>×</span><span></span><span>' + p.bot[0] + '</span><span>' + p.bot[1] + '</span>' +
+          '<div class="mult-line"></div>' +
+          '<span></span>' +
+          makeOrderBox(String(p.ansDigits[0]), oHunds, false) +
+          makeOrderBox(String(p.ansDigits[1]), oTens, false) +
+          makeOrderBox(String(p.ansDigits[2]), oOnes, false) +
+        '</div>';
+      gridWrap.appendChild(card);
+    });
+    ws.appendChild(gridWrap);
+  }
+  else if (q.type === "mult_u1_l6_2x2") {
+    useKeypad = true;
+    const gridWrap = document.createElement("div");
+    gridWrap.className = "dual-prob-grid";
+    let seq = 1;
+
+    q.problems.forEach(function(p, idx) {
+      const oP1O = seq++;
+      const oC10 = seq++;
+      const oP1T = seq++;
+      const oP2T = seq++;
+      const oP2H = seq++;
+      const oSO  = seq++;
+      const oST  = seq++;
+      const oSH  = seq++;
+
+      const card = document.createElement("div");
+      card.className = "prob-card";
+      card.innerHTML =
+        '<div class="prob-badge">문제 ' + (idx + 1) + ' (' + p.top.join("") + ' × ' + p.bot.join("") + ')</div>' +
+        '<div class="mult-grid" style="grid-template-columns: 36px 36px 36px 36px;">' +
+          '<span></span><span></span>' + makeOrderBox(String(p.carry10), oC10, true, "올림") + '<span></span>' +
+          '<span></span><span></span><span>' + p.top[0] + '</span><span>' + p.top[1] + '</span>' +
+          '<span>×</span><span></span><span>' + p.bot[0] + '</span><span>' + p.bot[1] + '</span>' +
+          '<div class="mult-line"></div>' +
+          '<span></span><span></span>' +
+          makeOrderBox(String(p.p1[0]), oP1T, false) +
+          makeOrderBox(String(p.p1[1]), oP1O, false) +
+          '<span>+</span>' +
+          makeOrderBox(String(p.p2[0]), oP2H, false) +
+          makeOrderBox(String(p.p2[1]), oP2T, false) +
+          '<span class="fixed-zero-hint">0</span>' +
+          '<div class="mult-line"></div>' +
+          '<span></span>' +
+          makeOrderBox(String(p.sum[0]), oSH, false) +
+          makeOrderBox(String(p.sum[1]), oST, false) +
+          makeOrderBox(String(p.sum[2]), oSO, false) +
+        '</div>';
+      gridWrap.appendChild(card);
+    });
+    ws.appendChild(gridWrap);
+  }
+  else if (q.type === "mult_u1_l7_2x2") {
+    useKeypad = true;
+    const gridWrap = document.createElement("div");
+    gridWrap.className = "dual-prob-grid";
+    let seq = 1;
+
+    q.problems.forEach(function(p, idx) {
+      const oP1O = seq++;
+      const oC1T = seq++;
+      const oP1T = seq++;
+      const oC1H = seq++;
+      const oP1H = seq++;
+
+      const oP2T = seq++;
+      const oC2T = seq++;
+      const oP2H = seq++;
+      const oC2H = seq++;
+      const oP2Th = seq++;
+
+      const oSO  = seq++;
+      const oST  = seq++;
+      const oSH  = seq++;
+      const oSTh = seq++;
+
+      const card = document.createElement("div");
+      card.className = "prob-card";
+      card.innerHTML =
+        '<div class="prob-badge">문제 ' + (idx + 1) + ' (' + p.top.join("") + ' × ' + p.bot.join("") + ')</div>' +
+        '<div style="display:flex; gap:8px; font-size:0.74rem; font-weight:800;">' +
+          '<span style="color:#fbcfe8;">■ 1줄 올림</span>' +
+          '<span style="color:#bae6fd;">■ 2줄 올림</span>' +
+        '</div>' +
+        '<div class="mult-grid" style="grid-template-columns: 36px 36px 36px 36px 36px;">' +
+          '<span></span><span></span>' +
+          makeOrderBox(String(p.c1H), oC1H, true, "올림") +
+          makeOrderBox(String(p.c1T), oC1T, true, "올림") +
+          '<span></span>' +
+
+          '<span></span><span></span>' +
+          makeOrderBox(String(p.c2H), oC2H, "row2", "올림") +
+          makeOrderBox(String(p.c2T), oC2T, "row2", "올림") +
+          '<span></span>' +
+
+          '<span></span><span></span><span></span><span>' + p.top[0] + '</span><span>' + p.top[1] + '</span>' +
+          '<span>×</span><span></span><span></span><span>' + p.bot[0] + '</span><span>' + p.bot[1] + '</span>' +
+          '<div class="mult-line"></div>' +
+
+          '<span></span><span></span>' +
+          makeOrderBox(String(p.p1[0]), oP1H, false) +
+          makeOrderBox(String(p.p1[1]), oP1T, false) +
+          makeOrderBox(String(p.p1[2]), oP1O, false) +
+
+          '<span>+</span>' +
+          makeOrderBox(String(p.p2[0]), oP2Th, false) +
+          makeOrderBox(String(p.p2[1]), oP2H, false) +
+          makeOrderBox(String(p.p2[2]), oP2T, false) +
+          '<span class="fixed-zero-hint">0</span>' +
+
+          '<div class="mult-line"></div>' +
+
+          '<span></span>' +
+          makeOrderBox(String(p.sum[0]), oSTh, false) +
+          makeOrderBox(String(p.sum[1]), oSH, false) +
+          makeOrderBox(String(p.sum[2]), oST, false) +
+          makeOrderBox(String(p.sum[3]), oSO, false) +
+        '</div>';
+      gridWrap.appendChild(card);
+    });
+    ws.appendChild(gridWrap);
+  }
+  else if (q.type === "mult_u1_l8_word") {
+    useKeypad = true;
+    ws.innerHTML =
+      '<div class="dual-prob-grid">' +
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 1 · 귤 상자</div>' +
+          '<div style="font-size:0.86rem; text-align:center; line-height:1.45; color:#e2e8f0;">한 상자에 귤이 <strong>36개</strong>씩 들어 있는 상자가 <strong>24상자</strong> 있습니다. 귤은 모두 몇 개인가요?</div>' +
+          '<div class="mult-grid" style="grid-template-columns: 34px 34px 34px 34px;">' +
+            '<span></span><span></span><span>3</span><span>6</span>' +
+            '<span>×</span><span></span><span>2</span><span>4</span>' +
+            '<div class="mult-line"></div>' +
+            '<span></span>' + makeOrderBox("1", 3, false) + makeOrderBox("4", 2, false) + makeOrderBox("4", 1, false) +
+            '<span>+</span>' + makeOrderBox("7", 5, false) + makeOrderBox("2", 4, false) + '<span class="fixed-zero-hint">0</span>' +
+            '<div class="mult-line"></div>' +
+            '<span></span>' + makeOrderBox("8", 8, false) + makeOrderBox("6", 7, false) + makeOrderBox("4", 6, false) +
+          '</div>' +
+        '</div>' +
+
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 2 · 공책 묶음</div>' +
+          '<div style="font-size:0.86rem; text-align:center; line-height:1.45; color:#e2e8f0;">한 묶음에 공책이 <strong>25권</strong>씩 들어 있는 묶음이 <strong>18묶음</strong> 있습니다. 공책은 모두 몇 권인가요?</div>' +
+          '<div class="mult-grid" style="grid-template-columns: 34px 34px 34px 34px;">' +
+            '<span></span><span></span><span>2</span><span>5</span>' +
+            '<span>×</span><span></span><span>1</span><span>8</span>' +
+            '<div class="mult-line"></div>' +
+            '<span></span>' + makeOrderBox("2", 11, false) + makeOrderBox("0", 10, false) + makeOrderBox("0", 9, false) +
+            '<span>+</span>' + makeOrderBox("2", 13, false) + makeOrderBox("5", 12, false) + '<span class="fixed-zero-hint">0</span>' +
+            '<div class="mult-line"></div>' +
+            '<span></span>' + makeOrderBox("4", 16, false) + makeOrderBox("5", 15, false) + makeOrderBox("0", 14, false) +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "div_u2_l1") {
+    useKeypad = true;
+    ws.innerHTML =
+      '<div class="dual-prob-grid">' +
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 1</div>' +
+          '<div class="inline-row" style="font-size:1.25rem;"><span>9 ÷ 3 = 3</span></div>' +
+          '<div style="color:var(--gold); font-weight:900;">⬇ 10배</div>' +
+          '<div class="inline-row" style="font-size:1.25rem;">' +
+            '<span>90 ÷ 3 = 3</span>' +
+            makeOrderBox("0", 1, false) +
+          '</div>' +
+        '</div>' +
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 2</div>' +
+          '<div class="inline-row" style="font-size:1.25rem;"><span>8 ÷ 4 = 2</span></div>' +
+          '<div style="color:var(--gold); font-weight:900;">⬇ 10배</div>' +
+          '<div class="inline-row" style="font-size:1.25rem;">' +
+            '<span>80 ÷ 4 =</span>' +
+            makeOrderBox("2", 2, false) +
+            makeOrderBox("0", 3, false) +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "div_vertical_2d") {
+    useKeypad = true;
+    const gridWrap = document.createElement("div");
+    gridWrap.className = "dual-prob-grid";
+    let seq = 1;
+
+    q.problems.forEach(function(p, pIdx) {
+      const card = document.createElement("div");
+      card.className = "prob-card";
+
+      const oQ1 = seq++;
+      const oP1 = seq++;
+      const oD1 = seq++;
+      const oDown = seq++;
+      const oQ2 = seq++;
+
+      let p2Html = "";
+      if (p.p2 >= 10) {
+        const tens = Math.floor(p.p2 / 10);
+        const ones = p.p2 % 10;
+        const oP2T = seq++;
+        const oP2O = seq++;
+        p2Html = '<span></span>' + makeOrderBox(String(tens), oP2T, false) + makeOrderBox(String(ones), oP2O, false);
+      } else {
+        const oP2 = seq++;
+        p2Html = '<span></span><span></span>' + makeOrderBox(String(p.p2), oP2, false);
+      }
+      const oRem = seq++;
+
+      card.innerHTML =
+        '<div class="prob-badge">문제 ' + (pIdx + 1) + ' (' + p.dividend[0] + p.dividend[1] + ' ÷ ' + p.divisor + ')</div>' +
+        '<div class="div-vert-grid" style="grid-template-columns: 36px 40px 40px;">' +
+          '<span></span>' +
+          makeOrderBox(String(p.q1), oQ1, false, "몫") +
+          makeOrderBox(String(p.q2), oQ2, false, "몫") +
+
+          '<span>' + p.divisor + '</span>' +
+          '<div class="div-bracket-cell">' + p.dividend[0] + '</div>' +
+          '<div class="div-top-bar">' + p.dividend[1] + '</div>' +
+
+          '<span></span>' +
+          makeOrderBox(String(p.p1), oP1, false) +
+          '<span></span>' +
+
+          '<span></span><div class="div-sub-line" style="grid-column:2/4;"></div>' +
+
+          '<span></span>' +
+          makeOrderBox(String(p.diff1), oD1, false) +
+          makeOrderBox(String(p.down), oDown, false) +
+
+          p2Html +
+
+          '<span></span><div class="div-sub-line" style="grid-column:2/4;"></div>' +
+
+          '<span></span><span></span>' +
+          makeOrderBox(String(p.rem), oRem, false, "나머지") +
+        '</div>';
+      gridWrap.appendChild(card);
+    });
+    ws.appendChild(gridWrap);
+  }
+  else if (q.type === "div_vertical_3d") {
+    useKeypad = true;
+    const gridWrap = document.createElement("div");
+    gridWrap.className = "dual-prob-grid";
+    let seq = 1;
+
+    q.problems.forEach(function(p, pIdx) {
+      const card = document.createElement("div");
+      card.className = "prob-card";
+
+      const oQ1 = seq++;
+      const oP1 = seq++;
+      const oD1 = seq++;
+      const oDown1 = seq++;
+      const oQ2 = seq++;
+
+      let p2Row = "";
+      if (p.p2 >= 10) {
+        const oP2T = seq++;
+        const oP2O = seq++;
+        p2Row = '<span></span>' + makeOrderBox(String(Math.floor(p.p2 / 10)), oP2T, false) + makeOrderBox(String(p.p2 % 10), oP2O, false) + '<span></span>';
+      } else {
+        const oP2 = seq++;
+        p2Row = '<span></span><span></span>' + makeOrderBox(String(p.p2), oP2, false) + '<span></span>';
+      }
+
+      const oD2 = seq++;
+      const oDown2 = seq++;
+      const oQ3 = seq++;
+
+      let p3Row = "";
+      if (p.p3 >= 10) {
+        const oP3T = seq++;
+        const oP3O = seq++;
+        p3Row = '<span></span><span></span>' + makeOrderBox(String(Math.floor(p.p3 / 10)), oP3T, false) + makeOrderBox(String(p.p3 % 10), oP3O, false);
+      } else {
+        const oP3 = seq++;
+        p3Row = '<span></span><span></span><span></span>' + makeOrderBox(String(p.p3), oP3, false);
+      }
+
+      const oRem = seq++;
+
+      card.innerHTML =
+        '<div class="prob-badge">문제 ' + (pIdx + 1) + ' (' + p.dividend.join("") + ' ÷ ' + p.divisor + ')</div>' +
+        '<div class="div-vert-grid" style="grid-template-columns: 32px 38px 38px 38px;">' +
+          '<span></span>' +
+          makeOrderBox(String(p.q1), oQ1, false, "몫") +
+          makeOrderBox(String(p.q2), oQ2, false, "몫") +
+          makeOrderBox(String(p.q3), oQ3, false, "몫") +
+
+          '<span>' + p.divisor + '</span>' +
+          '<div class="div-bracket-cell">' + p.dividend[0] + '</div>' +
+          '<div class="div-top-bar">' + p.dividend[1] + '</div>' +
+          '<div class="div-top-bar">' + p.dividend[2] + '</div>' +
+
+          '<span></span>' +
+          makeOrderBox(String(p.p1), oP1, false) +
+          '<span></span><span></span>' +
+
+          '<span></span><div class="div-sub-line" style="grid-column:2/5;"></div>' +
+
+          '<span></span>' +
+          makeOrderBox(String(p.diff1), oD1, false) +
+          makeOrderBox(String(p.down1), oDown1, false) +
+          '<span></span>' +
+
+          p2Row +
+
+          '<span></span><div class="div-sub-line" style="grid-column:2/5;"></div>' +
+
+          '<span></span><span></span>' +
+          makeOrderBox(String(p.diff2), oD2, false) +
+          makeOrderBox(String(p.down2), oDown2, false) +
+
+          p3Row +
+
+          '<span></span><div class="div-sub-line" style="grid-column:2/5;"></div>' +
+
+          '<span></span><span></span><span></span>' +
+          makeOrderBox(String(p.rem), oRem, false, "나머지") +
+        '</div>';
+      gridWrap.appendChild(card);
+    });
+    ws.appendChild(gridWrap);
+  }
+  else if (q.type === "div_check_two_eq") {
+    useKeypad = true;
+    ws.innerHTML =
+      '<div class="dual-prob-grid">' +
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 1 · 34 ÷ 6 = 5 … 4 확인하기</div>' +
+          '<div class="inline-row">' +
+            '<span>6 × 5 =</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="30" data-order="1" placeholder="?" onclick="setActiveField(this)">' +
+          '</div>' +
+          '<div class="inline-row">' +
+            '<input type="text" readonly class="math-input small" data-ans="30" data-order="2" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>+ 4 =</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="34" data-order="3" placeholder="?" onclick="setActiveField(this)">' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 2 · 47 ÷ 5 = 9 … 2 확인하기</div>' +
+          '<div class="inline-row">' +
+            '<span>5 ×</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="9" data-order="4" placeholder="몫" onclick="setActiveField(this)">' +
+            '<span>=</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="45" data-order="5" placeholder="?" onclick="setActiveField(this)">' +
+          '</div>' +
+          '<div class="inline-row">' +
+            '<input type="text" readonly class="math-input small" data-ans="45" data-order="6" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>+</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="2" data-order="7" placeholder="나머지" onclick="setActiveField(this)">' +
+            '<span>=</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="47" data-order="8" placeholder="?" onclick="setActiveField(this)">' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "multi_input") {
+    useKeypad = true;
+    appendStandardInputs(ws, q.inputs);
+  }
+  else if (q.type === "circle_u3_l1") {
+    quizState.customMap = {
+      findDiam: [],
+      findRad: [],
+      drawStepFrom: null,
+      drawnRadii: [],
+      drawnDiams: []
+    };
+
+    const radChoices = ["선분 ㄱㄴ", "선분 ㅇㄷ", "선분 ㄹㅁ", "선분 ㅇㅂ"];
+    const diamBtnsHtml = radChoices.map(function(txt) {
+      return '<button class="mini-choice-btn" onclick="toggleU3FindChoice(\'findDiam\',\'' + txt + '\',this)">' + txt + '</button>';
+    }).join("");
+    const radBtnsHtml = radChoices.map(function(txt) {
+      return '<button class="mini-choice-btn" onclick="toggleU3FindChoice(\'findRad\',\'' + txt + '\',this)">' + txt + '</button>';
+    }).join("");
+
+    const cx = 120, cy = 95, r = 72;
+    const d45 = Math.round(r * Math.SQRT1_2);
+    const circumPts = [
+      { id: "P0", label: "ㄱ", x: cx,       y: cy - r,   lx: cx + 10,       ly: cy - r + 4,   opp: "P4" },
+      { id: "P1", label: "ㄴ", x: cx + d45, y: cy - d45, lx: cx + d45 + 10, ly: cy - d45,     opp: "P5" },
+      { id: "P2", label: "ㄷ", x: cx + r,   y: cy,       lx: cx + r + 11,   ly: cy + 5,       opp: "P6" },
+      { id: "P3", label: "ㄹ", x: cx + d45, y: cy + d45, lx: cx + d45 + 10, ly: cy + d45 + 8, opp: "P7" },
+      { id: "P4", label: "ㅁ", x: cx,       y: cy + r,   lx: cx + 10,       ly: cy + r + 5,   opp: "P0" },
+      { id: "P5", label: "ㅂ", x: cx - d45, y: cy + d45, lx: cx - d45 - 18, ly: cy + d45 + 8, opp: "P1" },
+      { id: "P6", label: "ㅅ", x: cx - r,   y: cy,       lx: cx - r - 18,   ly: cy + 5,       opp: "P2" },
+      { id: "P7", label: "ㅈ", x: cx - d45, y: cy - d45, lx: cx - d45 - 18, ly: cy - d45,     opp: "P3" }
+    ];
+    quizState.customMap.circumPts = circumPts;
+
+    const circumSvg = circumPts.map(function(pt) {
+      return '<circle class="svg-node-pt" cx="' + pt.x + '" cy="' + pt.y + '" r="8" fill="#38bdf8" onclick="handleU3FreeDrawNode(\'' + pt.id + '\', ' + pt.x + ', ' + pt.y + ', this)"/>' +
+             '<text x="' + pt.lx + '" y="' + pt.ly + '" fill="#bae6fd" font-size="12" font-weight="bold">' + pt.label + '</text>';
+    }).join("");
+
+    ws.innerHTML =
+      '<div style="display:flex; flex-wrap:wrap; gap:14px; justify-content:center; width:100%;">' +
+        '<div style="background:#1e293b; border:1px solid var(--border); border-radius:14px; padding:12px; flex:1; min-width:265px; display:flex; flex-direction:column; align-items:center; gap:8px;">' +
+          '<div style="font-size:0.86rem; font-weight:900; color:var(--gold);">[활동 1] 지름(1개)과 반지름(2개) 모두 찾기</div>' +
+          '<svg viewBox="0 0 240 190" width="225" height="178">' +
+            '<circle cx="120" cy="95" r="72" fill="rgba(52,211,153,0.12)" stroke="#34d399" stroke-width="2.5"/>' +
+            '<line x1="48" y1="95" x2="192" y2="95" stroke="#fbbf24" stroke-width="3.5"/>' +
+            '<text x="32" y="100" fill="#fbbf24" font-size="13" font-weight="bold">ㄱ</text>' +
+            '<text x="198" y="100" fill="#fbbf24" font-size="13" font-weight="bold">ㄴ</text>' +
+            '<line x1="120" y1="95" x2="171" y2="44" stroke="#38bdf8" stroke-width="3.5"/>' +
+            '<text x="177" y="42" fill="#38bdf8" font-size="13" font-weight="bold">ㄷ</text>' +
+            '<line x1="68" y1="145" x2="172" y2="145" stroke="#f472b6" stroke-width="3.5"/>' +
+            '<text x="52" y="150" fill="#f472b6" font-size="13" font-weight="bold">ㄹ</text>' +
+            '<text x="178" y="150" fill="#f472b6" font-size="13" font-weight="bold">ㅁ</text>' +
+            '<line x1="120" y1="95" x2="69" y2="44" stroke="#a3e635" stroke-width="3.5"/>' +
+            '<text x="53" y="42" fill="#a3e635" font-size="13" font-weight="bold">ㅂ</text>' +
+            '<circle cx="120" cy="95" r="4.5" fill="#fff"/>' +
+            '<text x="114" y="85" fill="#fff" font-size="13" font-weight="bold">ㅇ</text>' +
+          '</svg>' +
+          '<div style="width:100%; font-size:0.84rem; font-weight:800;">' +
+            '<div style="margin-bottom:4px; color:#fde047;">• 원의 지름 (모두 선택):</div>' +
+            '<div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">' + diamBtnsHtml + '</div>' +
+            '<div style="margin-bottom:4px; color:#7dd3fc;">• 원의 반지름 (모두 선택):</div>' +
+            '<div style="display:flex; flex-wrap:wrap; gap:5px;">' + radBtnsHtml + '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div style="background:#1e293b; border:1px solid var(--border); border-radius:14px; padding:12px; flex:1; min-width:265px; display:flex; flex-direction:column; align-items:center; gap:8px;">' +
+          '<div style="font-size:0.86rem; font-weight:900; color:var(--green);">[활동 2] 반지름 2개, 지름 2개 자유롭게 긋기</div>' +
+          '<div style="font-size:0.79rem; color:#cbd5e1; text-align:center;">점 두 개를 차례로 눌러 원하는 <strong>반지름 2개</strong>와 <strong>지름 2개</strong>를 직접 그어 보세요!</div>' +
+          '<svg viewBox="0 0 240 190" width="225" height="178" style="background:#0f172a; border-radius:12px;">' +
+            '<circle cx="120" cy="95" r="72" fill="rgba(52,211,153,0.08)" stroke="#34d399" stroke-width="2.5"/>' +
+            '<g id="u3DrawnLinesLayer"></g>' +
+            circumSvg +
+            '<circle class="svg-node-pt" cx="120" cy="95" r="9" fill="#fff" onclick="handleU3FreeDrawNode(\'CENTER\', 120, 95, this)"/>' +
+            '<text x="105" y="85" fill="#fff" font-size="13" font-weight="bold">ㅇ</text>' +
+          '</svg>' +
+          '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center;">' +
+            '<span id="u3DrawStatus" style="font-size:0.82rem; color:var(--gold); font-weight:800;">반지름: 0/2개 · 지름: 0/2개</span>' +
+            '<button class="pad-btn" onclick="resetU3DrawLines()">모두 지우기</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "circle_u3_l2") {
+    useKeypad = true;
+    ws.innerHTML =
+      '<div style="display:flex; flex-direction:column; gap:8px; width:100%; align-items:center;">' +
+        '<div style="font-size:0.86rem; font-weight:900; color:var(--gold);">[활동 1] 원의 성질 총정리 완성하기</div>' +
+        '<div class="prop-card">' +
+          '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+            '<span>①</span>' +
+            '<select class="mini-choice-btn" style="background:#0f172a; color:#fde047; border-color:var(--gold);" onchange="quizState.customMap.s1 = this.value">' +
+              '<option value="">[선택]</option>' +
+              '<option value="반지름">반지름</option>' +
+              '<option value="지름">지름</option>' +
+              '<option value="원의 중심">원의 중심</option>' +
+            '</select>' +
+            '<span>은 원을 똑같이 둘로 나눕니다.</span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="prop-card">' +
+          '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+            '<span>② 지름은</span>' +
+            '<select class="mini-choice-btn" style="background:#0f172a; color:#7dd3fc; border-color:var(--blue);" onchange="quizState.customMap.s2 = this.value">' +
+              '<option value="">[선택]</option>' +
+              '<option value="원의 중심">원의 중심</option>' +
+              '<option value="원 밖의 점">원 밖의 점</option>' +
+            '</select>' +
+            '<span>을 지납니다.</span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="prop-card">' +
+          '<span>③ 지름은 원 위의 두 점을 이은 선분 중에서 길이가 가장 깁니다.</span>' +
+          '<div style="display:flex; gap:6px;">' +
+            '<button class="mini-choice-btn" onclick="setCustomChoice(\'s3\',\'O\',this)">O</button>' +
+            '<button class="mini-choice-btn" onclick="setCustomChoice(\'s3\',\'X\',this)">X</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="prop-card">' +
+          '<span>④ 한 원에서 반지름과 지름은 무수히 많이 그을 수 있습니다.</span>' +
+          '<div style="display:flex; gap:6px;">' +
+            '<button class="mini-choice-btn" onclick="setCustomChoice(\'s4\',\'O\',this)">O</button>' +
+            '<button class="mini-choice-btn" onclick="setCustomChoice(\'s4\',\'X\',this)">X</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="prop-card">' +
+          '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+            '<span>⑤ 한 원에서 지름은 반지름의</span>' +
+            '<select class="mini-choice-btn" style="background:#0f172a; color:#fde047; border-color:var(--gold);" onchange="quizState.customMap.s5a = this.value">' +
+              '<option value="">[선택]</option>' +
+              '<option value="2">2</option>' +
+              '<option value="3">3</option>' +
+              '<option value="4">4</option>' +
+            '</select>' +
+            '<span>배이고, 반지름은 지름의</span>' +
+            '<select class="mini-choice-btn" style="background:#0f172a; color:#4ade80; border-color:var(--green);" onchange="quizState.customMap.s5b = this.value">' +
+              '<option value="">[선택]</option>' +
+              '<option value="반">반</option>' +
+              '<option value="2배">2배</option>' +
+            '</select>' +
+            '<span>입니다.</span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div style="font-size:0.86rem; font-weight:900; color:var(--blue); margin-top:4px;">[활동 2] 성질을 이용해 길이 구하기</div>' +
+        '<div class="prop-card" style="justify-content:center; gap:14px;">' +
+          '<div class="inline-row" style="font-size:0.96rem;">' +
+            '<span>• 반지름이 6 cm인 원의 지름 =</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="12" data-order="1" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>cm</span>' +
+          '</div>' +
+          '<div class="inline-row" style="font-size:0.96rem;">' +
+            '<span>• 지름이 18 cm인 원의 반지름 =</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="9" data-order="2" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>cm</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "circle_u3_l4_dual") {
+    quizState.customMap.pins1 = [];
+    quizState.customMap.pins2 = [];
+
+    function buildGridPatternSvg(probIdx, cols, rows, patternCircles) {
+      const step = 24;
+      const ox = 18, oy = 16;
+      let gridLines = "";
+      for (let c = 0; c <= cols; c++) {
+        const gx = ox + c * step;
+        gridLines += '<line x1="' + gx + '" y1="' + oy + '" x2="' + gx + '" y2="' + (oy + rows * step) + '" stroke="rgba(148,163,184,0.32)" stroke-width="1"/>';
+      }
+      for (let r = 0; r <= rows; r++) {
+        const gy = oy + r * step;
+        gridLines += '<line x1="' + ox + '" y1="' + gy + '" x2="' + (ox + cols * step) + '" y2="' + gy + '" stroke="rgba(148,163,184,0.32)" stroke-width="1"/>';
+      }
+
+      const circlesSvg = patternCircles.map(function(pc) {
+        return '<circle cx="' + (ox + pc.c * step) + '" cy="' + (oy + pc.r * step) + '" r="' + (pc.rad * step) + '" fill="rgba(56,189,248,0.09)" stroke="' + pc.col + '" stroke-width="2.3"/>';
+      }).join("");
+
+      let hitZonesSvg = "";
+      for (let c = 1; c < cols; c++) {
+        for (let r = 1; r < rows; r++) {
+          const px = ox + c * step;
+          const py = oy + r * step;
+          const key = c + "," + r;
+          hitZonesSvg +=
+            '<g style="cursor:pointer;" onclick="toggleU3DualPin(' + probIdx + ', \'' + key + '\', ' + px + ', ' + py + ')">' +
+              '<circle cx="' + px + '" cy="' + py + '" r="10" fill="transparent"/>' +
+              '<g id="u3DualPin_' + probIdx + '_' + c + '_' + r + '"></g>' +
+            '</g>';
+        }
+      }
+
+      return '<svg viewBox="0 0 ' + (ox * 2 + cols * step) + ' ' + (oy * 2 + rows * step) + '" width="276" height="224" style="background:#0f172a; border-radius:12px; border:1px solid var(--border);">' +
+               gridLines + circlesSvg + hitZonesSvg +
+             '</svg>';
+    }
+
+    const svg1 = buildGridPatternSvg(1, 10, 6, [
+      { c: 3, r: 3, rad: 2, col: "#34d399" },
+      { c: 5, r: 3, rad: 2, col: "#fbbf24" },
+      { c: 7, r: 3, rad: 2, col: "#38bdf8" }
+    ]);
+
+    const svg2 = buildGridPatternSvg(2, 8, 8, [
+      { c: 4, r: 2, rad: 1, col: "#f472b6" },
+      { c: 4, r: 4, rad: 2, col: "#fbbf24" },
+      { c: 4, r: 6, rad: 2, col: "#34d399" }
+    ]);
+
+    ws.innerHTML =
+      '<div class="dual-prob-grid">' +
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 1 · 가로 꽃잎 무늬</div>' +
+          svg1 +
+          '<div style="display:flex; align-items:center; gap:8px;">' +
+            '<span id="u3DualCount1" style="font-size:0.82rem; font-weight:800; color:var(--gold);">선택한 위치: 0곳</span>' +
+            '<button class="pad-btn" onclick="clearU3DualPins(1)">초기화</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 2 · 세로 눈사람 무늬</div>' +
+          svg2 +
+          '<div style="display:flex; align-items:center; gap:8px;">' +
+            '<span id="u3DualCount2" style="font-size:0.82rem; font-weight:800; color:var(--gold);">선택한 위치: 0곳</span>' +
+            '<button class="pad-btn" onclick="clearU3DualPins(2)">초기화</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "frac_u4_l1_dual") {
+    useKeypad = true;
+    let rects1 = "";
+    for (let i = 0; i < 8; i++) {
+      rects1 += '<rect x="' + (10 + i * 32) + '" y="10" width="32" height="42" fill="' + (i < 5 ? "#a3e635" : "#0f172a") + '" stroke="#f8fafc" stroke-width="2"/>';
+    }
+    let rects2 = "";
+    for (let i = 0; i < 6; i++) {
+      rects2 += '<rect x="' + (18 + i * 40) + '" y="10" width="40" height="42" fill="' + (i < 4 ? "#38bdf8" : "#0f172a") + '" stroke="#f8fafc" stroke-width="2"/>';
+    }
+
+    ws.innerHTML =
+      '<div class="dual-prob-grid">' +
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 1</div>' +
+          '<svg viewBox="0 0 276 62" width="250" height="58">' + rects1 + '</svg>' +
+          '<div class="inline-row">' +
+            '<span>색칠된 부분 =</span>' +
+            '<div class="frac-stack">' +
+              '<input type="text" readonly class="math-input small" data-ans="5" data-order="1" placeholder="분자" onclick="setActiveField(this)">' +
+              '<div class="bar"></div>' +
+              '<input type="text" readonly class="math-input small" data-ans="8" data-order="2" placeholder="분모" onclick="setActiveField(this)">' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 2</div>' +
+          '<svg viewBox="0 0 276 62" width="250" height="58">' + rects2 + '</svg>' +
+          '<div class="inline-row">' +
+            '<span>색칠된 부분 =</span>' +
+            '<div class="frac-stack">' +
+              '<input type="text" readonly class="math-input small" data-ans="4" data-order="3" placeholder="분자" onclick="setActiveField(this)">' +
+              '<div class="bar"></div>' +
+              '<input type="text" readonly class="math-input small" data-ans="6" data-order="4" placeholder="분모" onclick="setActiveField(this)">' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "frac_u4_l2_dual") {
+    useKeypad = true;
+    let svg1 = "";
+    for (let g = 0; g < 4; g++) {
+      const gx = 10 + g * 66;
+      svg1 += '<rect x="' + gx + '" y="8" width="56" height="86" rx="9" fill="' + (g < 3 ? "rgba(251,191,36,0.14)" : "rgba(255,255,255,0.03)") + '" stroke="' + (g < 3 ? "#fbbf24" : "#64748b") + '" stroke-width="2" stroke-dasharray="4 3"/>';
+      for (let a = 0; a < 3; a++) {
+        svg1 += '<circle cx="' + (gx + 28) + '" cy="' + (25 + a * 25) + '" r="8.5" fill="#ef4444"/>';
+      }
+    }
+
+    let svg2 = "";
+    for (let g = 0; g < 5; g++) {
+      const gx = 8 + g * 54;
+      svg2 += '<rect x="' + gx + '" y="8" width="46" height="86" rx="8" fill="' + (g < 2 ? "rgba(56,189,248,0.16)" : "rgba(255,255,255,0.03)") + '" stroke="' + (g < 2 ? "#38bdf8" : "#64748b") + '" stroke-width="2" stroke-dasharray="4 3"/>';
+      for (let a = 0; a < 3; a++) {
+        svg2 += '<circle cx="' + (gx + 23) + '" cy="' + (25 + a * 25) + '" r="8" fill="#38bdf8"/>';
+      }
+    }
+
+    ws.innerHTML =
+      '<div class="dual-prob-grid">' +
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 1 · 사과 12개의 ' + frac(3, 4) + '</div>' +
+          '<svg viewBox="0 0 282 102" width="255" height="92">' + svg1 + '</svg>' +
+          '<div class="inline-row">' +
+            '<span>12의 ' + frac(3, 4) + ' =</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="9" data-order="1" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>개</span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 2 · 구슬 15개의 ' + frac(2, 5) + '</div>' +
+          '<svg viewBox="0 0 282 102" width="255" height="92">' + svg2 + '</svg>' +
+          '<div class="inline-row">' +
+            '<span>15의 ' + frac(2, 5) + ' =</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="6" data-order="2" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>개</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "frac_classify") {
+    const col = document.createElement("div");
+    col.style.cssText = "display:flex; flex-direction:column; gap:7px; width:100%; align-items:center;";
+    q.cards.forEach(function(c) {
+      const fHtml = c.nat ? mfrac(c.nat, c.num, c.den) : frac(c.num, c.den);
+      const row = document.createElement("div");
+      row.className = "classify-row";
+      row.innerHTML =
+        '<div style="font-size:1.22rem; color:var(--gold);">' + fHtml + '</div>' +
+        '<div style="display:flex; gap:6px;">' +
+          '<button class="mini-choice-btn" onclick="setCustomChoice(\'' + c.id + '\', \'진분수\', this)">진분수</button>' +
+          '<button class="mini-choice-btn" onclick="setCustomChoice(\'' + c.id + '\', \'가분수\', this)">가분수</button>' +
+          '<button class="mini-choice-btn" onclick="setCustomChoice(\'' + c.id + '\', \'대분수\', this)">대분수</button>' +
+        '</div>';
+      col.appendChild(row);
+    });
+    ws.appendChild(col);
+  }
+  else if (q.type === "frac_mixed_convert") {
+    useKeypad = true;
+    ws.innerHTML =
+      '<div class="dual-prob-grid">' +
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 1 · 대분수 → 가분수</div>' +
+          '<div class="inline-row">' +
+            '<span style="font-size:1.25rem;">' + mfrac(2, 1, 5) + '</span>' +
+            '<span>=</span>' +
+            '<div class="frac-stack">' +
+              '<input type="text" readonly class="math-input small" data-ans="11" data-order="1" placeholder="분자" onclick="setActiveField(this)">' +
+              '<div class="bar"></div>' +
+              '<input type="text" readonly class="math-input small" data-ans="5" data-order="2" placeholder="분모" onclick="setActiveField(this)">' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 2 · 가분수 → 대분수</div>' +
+          '<div class="inline-row">' +
+            '<span style="font-size:1.25rem;">' + frac(11, 4) + '</span>' +
+            '<span>=</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="2" data-order="3" placeholder="자연수" onclick="setActiveField(this)">' +
+            '<div class="frac-stack">' +
+              '<input type="text" readonly class="math-input small" data-ans="3" data-order="4" placeholder="분자" onclick="setActiveField(this)">' +
+              '<div class="bar"></div>' +
+              '<input type="text" readonly class="math-input small" data-ans="4" data-order="5" placeholder="분모" onclick="setActiveField(this)">' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "frac_compare") {
+    const col = document.createElement("div");
+    col.style.cssText = "display:flex; flex-direction:column; gap:8px; width:100%; align-items:center;";
+    q.pairs.forEach(function(p) {
+      const leftHtml = p.left.nat ? mfrac(p.left.nat, p.left.num, p.left.den) : frac(p.left.num, p.left.den);
+      const rightHtml = p.right.nat ? mfrac(p.right.nat, p.right.num, p.right.den) : frac(p.right.num, p.right.den);
+      const row = document.createElement("div");
+      row.className = "classify-row";
+      row.style.maxWidth = "510px";
+      row.innerHTML =
+        '<span style="font-size:0.84rem; color:#94a3b8; min-width:110px;">' + p.label + '</span>' +
+        '<div style="display:flex; align-items:center; gap:10px; font-size:1.15rem;">' +
+          leftHtml +
+          '<div style="display:flex; gap:5px;">' +
+            '<button class="mini-choice-btn" onclick="setCustomChoice(\'' + p.id + '\', \'<\', this)">&lt;</button>' +
+            '<button class="mini-choice-btn" onclick="setCustomChoice(\'' + p.id + '\', \'=\', this)">=</button>' +
+            '<button class="mini-choice-btn" onclick="setCustomChoice(\'' + p.id + '\', \'>\', this)">&gt;</button>' +
+          '</div>' +
+          rightHtml +
+        '</div>';
+      col.appendChild(row);
+    });
+    ws.appendChild(col);
+  }
+  else if (q.type === "beaker_svg") {
+    ws.innerHTML =
+      '<svg viewBox="0 0 320 145" width="300" height="135" style="background:#1e293b; border-radius:14px;">' +
+        '<rect x="25" y="65" width="58" height="52" fill="rgba(56,189,248,0.55)"/>' +
+        '<rect x="25" y="20" width="58" height="97" fill="none" stroke="#fff" stroke-width="2"/>' +
+        '<text x="54" y="15" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">가</text>' +
+        '<text x="54" y="135" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">400 mL</text>' +
+
+        '<rect x="130" y="38" width="58" height="79" fill="rgba(56,189,248,0.68)"/>' +
+        '<rect x="130" y="20" width="58" height="97" fill="none" stroke="#fff" stroke-width="2"/>' +
+        '<text x="159" y="15" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">나</text>' +
+        '<text x="159" y="135" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">700 mL</text>' +
+
+        '<rect x="235" y="52" width="58" height="65" fill="rgba(56,189,248,0.55)"/>' +
+        '<rect x="235" y="20" width="58" height="97" fill="none" stroke="#fff" stroke-width="2"/>' +
+        '<text x="264" y="15" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">다</text>' +
+        '<text x="264" y="135" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">550 mL</text>' +
+      '</svg>' +
+      '<div class="classify-row">' +
+        '<span style="font-weight:800;">① 들이가 가장 많은 비커:</span>' +
+        '<div style="display:flex; gap:6px;">' +
+          '<button class="mini-choice-btn" onclick="setCustomChoice(\'most\', \'가\', this)">가</button>' +
+          '<button class="mini-choice-btn" onclick="setCustomChoice(\'most\', \'나\', this)">나</button>' +
+          '<button class="mini-choice-btn" onclick="setCustomChoice(\'most\', \'다\', this)">다</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="classify-row">' +
+        '<span style="font-weight:800;">② 들이가 가장 적은 비커:</span>' +
+        '<div style="display:flex; gap:6px;">' +
+          '<button class="mini-choice-btn" onclick="setCustomChoice(\'least\', \'가\', this)">가</button>' +
+          '<button class="mini-choice-btn" onclick="setCustomChoice(\'least\', \'나\', this)">나</button>' +
+          '<button class="mini-choice-btn" onclick="setCustomChoice(\'least\', \'다\', this)">다</button>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "unit_conv_u5_l2") {
+    useKeypad = true;
+    ws.innerHTML =
+      '<div style="display:flex; flex-direction:column; gap:12px; align-items:center;">' +
+        '<div class="inline-row">' +
+          '<span>① 2 L 350 mL =</span>' +
+          '<input type="text" readonly class="math-input" data-ans="2350" data-order="1" placeholder="?" onclick="setActiveField(this)">' +
+          '<span>mL</span>' +
+        '</div>' +
+        '<div class="inline-row">' +
+          '<span>② 2450 mL =</span>' +
+          '<input type="text" readonly class="math-input small" data-ans="2" data-order="2" placeholder="?" onclick="setActiveField(this)">' +
+          '<span>L</span>' +
+          '<input type="text" readonly class="math-input small" data-ans="450" data-order="3" placeholder="?" onclick="setActiveField(this)">' +
+          '<span>mL</span>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "vertical_unit_u5_l4") {
+    useKeypad = true;
+    ws.innerHTML =
+      '<div class="dual-prob-grid">' +
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 1 · 들이의 덧셈</div>' +
+          '<div class="vertical-unit-box">' +
+            '<span></span><span>1</span><span>L</span><span>700</span><span>mL</span>' +
+            '<span style="color:var(--green);">+</span><span>2</span><span>L</span><span>500</span><span>mL</span>' +
+            '<div class="v-line"></div>' +
+            '<span></span>' +
+            '<input type="text" readonly class="math-input small" data-ans="4" data-order="1" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>L</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="200" data-order="2" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>mL</span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 2 · 들이의 뺄셈</div>' +
+          '<div class="vertical-unit-box">' +
+            '<span></span><span>4</span><span>L</span><span>200</span><span>mL</span>' +
+            '<span style="color:var(--pink);">-</span><span>1</span><span>L</span><span>600</span><span>mL</span>' +
+            '<div class="v-line"></div>' +
+            '<span></span>' +
+            '<input type="text" readonly class="math-input small" data-ans="2" data-order="3" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>L</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="600" data-order="4" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>mL</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "unit_conv_u5_l6") {
+    useKeypad = true;
+    ws.innerHTML =
+      '<div style="display:flex; flex-direction:column; gap:10px; align-items:center;">' +
+        '<div class="inline-row">' +
+          '<span>① 3 kg 400 g =</span>' +
+          '<input type="text" readonly class="math-input" data-ans="3400" data-order="1" placeholder="?" onclick="setActiveField(this)">' +
+          '<span>g</span>' +
+        '</div>' +
+        '<div class="inline-row">' +
+          '<span>② 5200 g =</span>' +
+          '<input type="text" readonly class="math-input small" data-ans="5" data-order="2" placeholder="?" onclick="setActiveField(this)">' +
+          '<span>kg</span>' +
+          '<input type="text" readonly class="math-input small" data-ans="200" data-order="3" placeholder="?" onclick="setActiveField(this)">' +
+          '<span>g</span>' +
+        '</div>' +
+        '<div class="inline-row">' +
+          '<span>③ 2 t 500 kg =</span>' +
+          '<input type="text" readonly class="math-input" data-ans="2500" data-order="4" placeholder="?" onclick="setActiveField(this)">' +
+          '<span>kg</span>' +
+        '</div>' +
+        '<div class="inline-row">' +
+          '<span>④ 4000 kg =</span>' +
+          '<input type="text" readonly class="math-input small" data-ans="4" data-order="5" placeholder="?" onclick="setActiveField(this)">' +
+          '<span>t</span>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "vertical_unit_u5_l8") {
+    useKeypad = true;
+    ws.innerHTML =
+      '<div class="dual-prob-grid">' +
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 1 · 무게의 덧셈</div>' +
+          '<div class="vertical-unit-box">' +
+            '<span></span><span>3</span><span>kg</span><span>700</span><span>g</span>' +
+            '<span style="color:var(--green);">+</span><span>2</span><span>kg</span><span>600</span><span>g</span>' +
+            '<div class="v-line"></div>' +
+            '<span></span>' +
+            '<input type="text" readonly class="math-input small" data-ans="6" data-order="1" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>kg</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="300" data-order="2" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>g</span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="prob-card">' +
+          '<div class="prob-badge">문제 2 · 무게의 뺄셈</div>' +
+          '<div class="vertical-unit-box">' +
+            '<span></span><span>4</span><span>kg</span><span>200</span><span>g</span>' +
+            '<span style="color:var(--pink);">-</span><span>1</span><span>kg</span><span>600</span><span>g</span>' +
+            '<div class="v-line"></div>' +
+            '<span></span>' +
+            '<input type="text" readonly class="math-input small" data-ans="2" data-order="3" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>kg</span>' +
+            '<input type="text" readonly class="math-input small" data-ans="600" data-order="4" placeholder="?" onclick="setActiveField(this)">' +
+            '<span>g</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+  else if (q.type === "multi_choice_pairs") {
+    const col = document.createElement("div");
+    col.style.cssText = "display:flex; flex-direction:column; gap:10px; width:100%; align-items:center;";
+    q.items.forEach(function(it) {
+      const row = document.createElement("div");
+      row.className = "classify-row";
+      const btns = it.options.map(function(op) {
+        return '<button class="mini-choice-btn" onclick="setCustomChoice(\'' + it.id + '\', \'' + op + '\', this)">' + op + '</button>';
+      }).join("");
+      row.innerHTML =
+        '<span style="font-weight:800; font-size:0.95rem;">' + it.name + '</span>' +
+        '<div style="display:flex; gap:6px;">' + btns + '</div>';
+      col.appendChild(row);
+    });
+    ws.appendChild(col);
+  }
+  else if (q.type === "scale_u5_l5") {
+    useKeypad = true;
+    ws.innerHTML =
+      '<svg viewBox="0 0 320 125" width="300" height="118" style="background:#1e293b; border-radius:14px;">' +
+        '<line x1="20" y1="80" x2="140" y2="80" stroke="#cbd5e1" stroke-width="3"/>' +
+        '<polygon points="80,80 68,102 92,102" fill="#fbbf24"/>' +
+        '<circle cx="44" cy="65" r="12" fill="#ef4444"/><text x="44" y="69" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">사과</text>' +
+        '<circle cx="100" cy="69" r="7.5" fill="#fb923c"/><circle cx="116" cy="69" r="7.5" fill="#fb923c"/><circle cx="132" cy="69" r="7.5" fill="#fb923c"/>' +
+        '<text x="80" y="118" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">사과 1개 = 귤 3개</text>' +
+
+        '<line x1="180" y1="80" x2="300" y2="80" stroke="#cbd5e1" stroke-width="3"/>' +
+        '<polygon points="240,80 228,102 252,102" fill="#fbbf24"/>' +
+        '<ellipse cx="204" cy="64" rx="12" ry="14" fill="#fde047"/><text x="204" y="68" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="bold">배</text>' +
+        '<circle cx="266" cy="65" r="11" fill="#ef4444"/><circle cx="290" cy="65" r="11" fill="#ef4444"/>' +
+        '<text x="240" y="118" text-anchor="middle" fill="#fde047" font-size="10" font-weight="bold">배 1개 = 사과 2개</text>' +
+      '</svg>' +
+      '<div class="classify-row">' +
+        '<span style="font-weight:800;">① 배 1개의 무게 = 귤</span>' +
+        '<div style="display:flex; align-items:center; gap:6px;">' +
+          '<input type="text" readonly class="math-input small" data-ans="6" data-order="1" placeholder="?" onclick="setActiveField(this)">' +
+          '<span style="font-weight:800;">개</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="classify-row">' +
+        '<span style="font-weight:800;">② 가장 무거운 과일:</span>' +
+        '<div style="display:flex; gap:6px;">' +
+          '<button class="mini-choice-btn" onclick="setCustomChoice(\'heaviest\', \'귤\', this)">귤</button>' +
+          '<button class="mini-choice-btn" onclick="setCustomChoice(\'heaviest\', \'사과\', this)">사과</button>' +
+          '<button class="mini-choice-btn" onclick="setCustomChoice(\'heaviest\', \'배\', this)">배</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  const keypad = document.getElementById("quizKeypad");
+  if (useKeypad) {
+    keypad.style.display = "grid";
+    const rawInputs = Array.from(ws.querySelectorAll("input"));
+    rawInputs.sort(function(a, b) {
+      const oa = parseInt(a.dataset.order || "999", 10);
+      const ob = parseInt(b.dataset.order || "999", 10);
+      return oa - ob;
+    });
+    quizState.orderedFields = rawInputs;
+    if (quizState.orderedFields.length > 0) setActiveField(quizState.orderedFields[0]);
+  } else {
+    keypad.style.display = "none";
+  }
+
+  document.getElementById("quizModal").classList.remove("hidden");
+  resizeScratchCanvas();
+}
+
+function closeQuizModal() {
+  document.getElementById("quizModal").classList.add("hidden");
+}
+
+function appendStandardInputs(ws, inputs) {
+  const col = document.createElement("div");
+  col.style.cssText = "display:flex; flex-direction:column; gap:10px; align-items:center;";
+  inputs.forEach(function(inp, idx) {
+    const row = document.createElement("div");
+    row.className = "inline-row";
+    row.innerHTML =
+      '<span>' + inp.label + '</span>' +
+      '<input type="text" readonly class="math-input" data-ans="' + inp.answer + '" data-order="' + (idx + 1) + '" placeholder="?" onclick="setActiveField(this)">' +
+      '<span>' + (inp.suffix || "") + '</span>';
+    col.appendChild(row);
+  });
+  ws.appendChild(col);
+}
+
+function setCustomChoice(key, val, btn) {
+  quizState.customMap[key] = val;
+  Array.from(btn.parentElement.children).forEach(function(b) { b.classList.remove("selected"); });
+  btn.classList.add("selected");
+}
+
+function toggleU3FindChoice(groupKey, val, btn) {
+  if (quizState.solvedNow) return;
+  const arr = quizState.customMap[groupKey] || [];
+  const idx = arr.indexOf(val);
+  if (idx >= 0) {
+    arr.splice(idx, 1);
+    btn.classList.remove("selected");
+  } else {
+    arr.push(val);
+    btn.classList.add("selected");
+  }
+  quizState.customMap[groupKey] = arr;
+}
+
+function handleU3FreeDrawNode(id, x, y, el) {
+  if (quizState.solvedNow) return;
+  const from = quizState.customMap.drawStepFrom;
+  if (!from) {
+    quizState.customMap.drawStepFrom = { id: id, x: x, y: y, el: el };
+    el.setAttribute("stroke", "#f472b6");
+    el.setAttribute("stroke-width", "3.5");
+    return;
+  }
+
+  from.el.removeAttribute("stroke");
+  from.el.removeAttribute("stroke-width");
+  quizState.customMap.drawStepFrom = null;
+
+  if (from.id === id) return;
+
+  const pts = quizState.customMap.circumPts || [];
+  const pairKey = [from.id, id].sort().join("-");
+  const layer = document.getElementById("u3DrawnLinesLayer");
+
+  if (from.id === "CENTER" || id === "CENTER") {
+    if (!quizState.customMap.drawnRadii.includes(pairKey)) {
+      quizState.customMap.drawnRadii.push(pairKey);
+      layer.insertAdjacentHTML(
+        "beforeend",
+        '<line x1="' + from.x + '" y1="' + from.y + '" x2="' + x + '" y2="' + y + '" stroke="#38bdf8" stroke-width="3.8" stroke-linecap="round"/>'
+      );
+    }
+  } else {
+    const pFrom = pts.find(function(p) { return p.id === from.id; });
+    if (pFrom && pFrom.opp === id) {
+      if (!quizState.customMap.drawnDiams.includes(pairKey)) {
+        quizState.customMap.drawnDiams.push(pairKey);
+        layer.insertAdjacentHTML(
+          "beforeend",
+          '<line x1="' + from.x + '" y1="' + from.y + '" x2="' + x + '" y2="' + y + '" stroke="#fbbf24" stroke-width="3.8" stroke-linecap="round"/>'
+        );
+      }
+    } else {
+      layer.insertAdjacentHTML(
+        "beforeend",
+        '<line x1="' + from.x + '" y1="' + from.y + '" x2="' + x + '" y2="' + y + '" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3"/>'
+      );
+    }
+  }
+
+  const rCnt = quizState.customMap.drawnRadii.length;
+  const dCnt = quizState.customMap.drawnDiams.length;
+  document.getElementById("u3DrawStatus").innerText = "반지름: " + rCnt + "/2개 · 지름: " + dCnt + "/2개";
+}
+
+function resetU3DrawLines() {
+  quizState.customMap.drawStepFrom = null;
+  quizState.customMap.drawnRadii = [];
+  quizState.customMap.drawnDiams = [];
+  const layer = document.getElementById("u3DrawnLinesLayer");
+  if (layer) layer.innerHTML = "";
+  const st = document.getElementById("u3DrawStatus");
+  if (st) st.innerText = "반지름: 0/2개 · 지름: 0/2개";
+}
+
+function toggleU3DualPin(probIdx, key, px, py) {
+  if (quizState.solvedNow) return;
+  const arrKey = "pins" + probIdx;
+  const list = quizState.customMap[arrKey] || [];
+  const parts = key.split(",");
+  const pinGroup = document.getElementById("u3DualPin_" + probIdx + "_" + parts[0] + "_" + parts[1]);
+  const idx = list.indexOf(key);
+
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    if (pinGroup) pinGroup.innerHTML = "";
+  } else {
+    list.push(key);
+    if (pinGroup) {
+      pinGroup.innerHTML =
+        '<circle cx="' + px + '" cy="' + py + '" r="6.5" fill="#f43f5e" stroke="#fff" stroke-width="2"/>' +
+        '<circle cx="' + px + '" cy="' + py + '" r="2" fill="#fff"/>';
+    }
+  }
+  quizState.customMap[arrKey] = list;
+  const lbl = document.getElementById("u3DualCount" + probIdx);
+  if (lbl) lbl.innerText = "선택한 위치: " + list.length + "곳";
+}
+
+function clearU3DualPins(probIdx) {
+  if (quizState.solvedNow) return;
+  const arrKey = "pins" + probIdx;
+  const list = quizState.customMap[arrKey] || [];
+  list.forEach(function(key) {
+    const parts = key.split(",");
+    const pinGroup = document.getElementById("u3DualPin_" + probIdx + "_" + parts[0] + "_" + parts[1]);
+    if (pinGroup) pinGroup.innerHTML = "";
+  });
+  quizState.customMap[arrKey] = [];
+  const lbl = document.getElementById("u3DualCount" + probIdx);
+  if (lbl) lbl.innerText = "선택한 위치: 0곳";
+}
+
+function setActiveField(el) {
+  document.querySelectorAll(".active-target").forEach(function(i) { i.classList.remove("active-target"); });
+  quizState.activeField = el;
+  el.classList.add("active-target");
+}
+
+function pressKey(k) {
+  if (!quizState.activeField || quizState.solvedNow) return;
+  const el = quizState.activeField;
+
+  if (k === "CLR") {
+    el.value = "";
+    return;
+  }
+
+  if (k === "BACK") {
+    if (el.value.length > 0) {
+      el.value = el.value.slice(0, -1);
+    } else {
+      const idx = quizState.orderedFields.indexOf(el);
+      if (idx > 0) {
+        const prevEl = quizState.orderedFields[idx - 1];
+        setActiveField(prevEl);
+        prevEl.value = prevEl.value.slice(0, -1);
+      }
+    }
+    return;
+  }
+
+  if (el.dataset.single === "1") {
+    el.value = k;
+    const idx = quizState.orderedFields.indexOf(el);
+    if (idx >= 0 && idx < quizState.orderedFields.length - 1) {
+      setActiveField(quizState.orderedFields[idx + 1]);
+    }
+  } else {
+    if (el.value.length < 6) {
+      el.value += k;
+    }
+  }
+}
+
+function focusNextField() {
+  const list = quizState.orderedFields;
+  if (!list || list.length === 0) return;
+  const idx = list.indexOf(quizState.activeField);
+  setActiveField(list[(idx + 1) % list.length]);
+}
+
+/* ==========================================================================
+9. 정답 판별 & 정령 구출 처리
+   ========================================================================== */
+function submitStoneAnswer() {
+  if (!activeStone) return;
+  const q = activeStone.question;
+  let ok = false;
+
+  if (q.type === "circle_u3_l1") {
+    const dSel = (quizState.customMap.findDiam || []).slice().sort().join(",");
+    const rSel = (quizState.customMap.findRad || []).slice().sort().join(",");
+    const foundOk = dSel === "선분 ㄱㄴ" && rSel === ["선분 ㅇㄷ", "선분 ㅇㅂ"].sort().join(",");
+    const rCnt = (quizState.customMap.drawnRadii || []).length;
+    const dCnt = (quizState.customMap.drawnDiams || []).length;
+    ok = foundOk && rCnt >= 2 && dCnt >= 2;
+  } else if (q.type === "circle_u3_l2") {
+    const m = quizState.customMap;
+    const propsOk = m.s1 === "지름" && m.s2 === "원의 중심" && m.s3 === "O" && m.s4 === "O" && m.s5a === "2" && m.s5b === "반";
+    const inputsOk = quizState.orderedFields.every(function(el) { return el.value.trim() === el.dataset.ans; });
+    ok = propsOk && inputsOk;
+  } else if (q.type === "circle_u3_l4_dual") {
+    const sel1 = (quizState.customMap.pins1 || []).slice().sort().join("|");
+    const ans1 = q.ans1.slice().sort().join("|");
+    const sel2 = (quizState.customMap.pins2 || []).slice().sort().join("|");
+    const ans2 = q.ans2.slice().sort().join("|");
+    ok = sel1 === ans1 && sel2 === ans2;
+  } else if (q.type === "beaker_svg") {
+    ok = quizState.customMap.most === "나" && quizState.customMap.least === "가";
+  } else if (q.type === "scale_u5_l5") {
+    const cntInput = quizState.orderedFields[0];
+    ok = cntInput && cntInput.value.trim() === "6" && quizState.customMap.heaviest === "배";
+  } else if (q.type === "frac_classify") {
+    ok = q.cards.every(function(c) { return quizState.customMap[c.id] === c.ans; });
+  } else if (q.type === "frac_compare") {
+    ok = q.pairs.every(function(p) { return quizState.customMap[p.id] === p.ans; });
+  } else if (q.type === "multi_choice_pairs") {
+    ok = q.items.every(function(it) { return quizState.customMap[it.id] === it.ans; });
+  } else {
+    ok = quizState.orderedFields.every(function(el) { return el.value.trim() === el.dataset.ans; });
+  }
+
+  const fb = document.getElementById("quizFeedback");
+  if (ok) {
+    quizState.solvedNow = true;
+    if (!saveData.solvedStones.includes(activeStone.key)) {
+      saveData.solvedStones.push(activeStone.key);
+    }
+
+    const unit = activeStone.unit;
+    const unitDone = unit.questions.every(function(_, idx) {
+      return saveData.solvedStones.includes(unit.id + "-" + idx);
+    });
+    let newlyRescued = false;
+    if (unitDone && !saveData.rescuedUnits.includes(unit.id)) {
+      saveData.rescuedUnits.push(unit.id);
+      newlyRescued = true;
+    }
+
+    writeSaveData();
+    updateHudUI();
+
+    fb.className = "feedback-banner ok";
+    fb.innerHTML = "🎉 정답입니다! " + (activeStone.qIndex + 1) + "차시 마법 비석이 황금빛으로 깨어났어요!";
+    fb.style.display = "block";
+
+    document.getElementById("btnCheckAns").style.display = "none";
+    const nextBtn = document.getElementById("btnNextStone");
+    nextBtn.style.display = "inline-block";
+
+    if (newlyRescued) {
+      nextBtn.innerText = "✨ " + unit.spiritName + " 구출하기!";
+      nextBtn.onclick = function() {
+        closeQuizModal();
+        openRescueModal(unit);
+      };
+    } else {
+      nextBtn.innerText = "다음 차시로 ➡️";
+      nextBtn.onclick = moveToNextStone;
+    }
+  } else {
+    fb.className = "feedback-banner err";
+    fb.innerHTML = '🤔 아쉽네요! 다시 한 번 생각해 볼까요?<br><span style="color:#fef08a;">💡 힌트: ' + q.hint + '</span>';
+    fb.style.display = "block";
+  }
+}
+
+function moveToNextStone() {
+  if (!activeStone) return;
+  const currentIdx = allStones.findIndex(function(s) { return s.key === activeStone.key; });
+  closeQuizModal();
+
+  const nextStone = allStones[currentIdx + 1] || allStones.find(function(s) { return !saveData.solvedStones.includes(s.key); });
+  if (nextStone) {
+    player.targetPos = { x: nextStone.x, y: nextStone.y + 38, autoOpenStone: null };
+  }
+
+  if (saveData.solvedStones.length === 35 && !saveData.certShown) {
+    saveData.certShown = true;
+    writeSaveData();
+    openCertModal();
+  }
+}
+
+/* ==========================================================================
+10. 모달 (35차시 전체 지도 워프 / 정령 도감 / 구출 축하 / 마스터 수료증 / 간식 상점)
+   ========================================================================== */
+function openWarpModal() {
+  const container = document.getElementById("warpListContainer");
+  container.innerHTML = "";
+  UNITS_DATA.forEach(function(u) {
+    const doneCnt = u.questions.filter(function(_, i) {
+      return saveData.solvedStones.includes(u.id + "-" + i);
+    }).length;
+    const btns = u.questions.map(function(q, i) {
+      const done = saveData.solvedStones.includes(u.id + "-" + i);
+      return '<button class="warp-lesson-btn ' + (done ? "done" : "") + '" onclick="warpToStone(\'' + u.id + '-' + i + '\')">' + (i + 1) + '차시' + (done ? " ✓" : "") + '</button>';
+    }).join("");
+
+    container.innerHTML +=
+      '<div class="warp-unit-card">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+          '<strong style="color:' + u.color + ';">' + u.zoneName + ' · ' + u.unitLabel + '</strong>' +
+          '<span style="font-size:0.84rem; font-weight:800; color:var(--green);">' + doneCnt + '/' + u.questions.length + '차시</span>' +
+        '</div>' +
+        '<div class="warp-btns-row">' + btns + '</div>' +
+      '</div>';
+  });
+  document.getElementById("warpModal").classList.remove("hidden");
+}
+
+function closeWarpModal() {
+  document.getElementById("warpModal").classList.add("hidden");
+}
+
+function warpToStone(key) {
+  const st = allStones.find(function(s) { return s.key === key; });
+  if (!st) return;
+  closeWarpModal();
+  player.x = st.x;
+  player.y = st.y + 42;
+  player.targetPos = null;
+}
+
+function openDexModal() {
+  const box = document.getElementById("dexListContainer");
+  box.innerHTML = "";
+  UNITS_DATA.forEach(function(u) {
+    const rescued = saveData.rescuedUnits.includes(u.id);
+    box.innerHTML +=
+      '<div style="background:#0f172a; border:2px solid ' + (rescued ? "var(--gold)" : "var(--border)") + '; border-radius:14px; padding:12px; text-align:center;">' +
+        '<div style="width:68px; height:68px; margin:0 auto 6px; filter:' + (rescued ? "none" : "grayscale(100%) brightness(0.4)") + ';">' +
+          SPIRIT_SVGS[u.id] +
+        '</div>' +
+        '<div style="font-weight:900; color:' + (rescued ? "var(--gold)" : "var(--text-muted)") + ';">' + (rescued ? u.spiritName : ("??? (" + u.unitLabel + ")")) + '</div>' +
+        '<div style="font-size:0.78rem; color:' + (rescued ? "var(--green)" : "#64748b") + '; margin-top:4px; font-weight:800;">' +
+          (rescued ? "✨ 동행 중 (+100원)" : (u.zoneName + "에 봉인됨")) +
+        '</div>' +
+      '</div>';
+  });
+  document.getElementById("dexModal").classList.remove("hidden");
+}
+
+function closeDexModal() {
+  document.getElementById("dexModal").classList.add("hidden");
+}
+
+function openRescueModal(unit) {
+  document.getElementById("rescueTitle").innerText = unit.spiritName + " 구출 성공!";
+  document.getElementById("rescueSpiritSvg").innerHTML = SPIRIT_SVGS[unit.id];
+  document.getElementById("rescueDesc").innerText = unit.spiritDesc;
+
+  const afterBtn = document.getElementById("btnAfterRescue");
+  if (saveData.rescuedUnits.length === 5) {
+    afterBtn.innerText = "🍬 5마리 정령 모두 구출! 선생님의 간식 상점으로 가기 (500원)";
+    afterBtn.onclick = function() {
+      closeRescueModal();
+      openSnackShopModal();
+    };
+  } else {
+    afterBtn.innerText = "정령과 함께 숲 탐험 계속하기 ✨";
+    afterBtn.onclick = closeRescueModal;
+  }
+
+  document.getElementById("rescueModal").classList.remove("hidden");
+}
+
+function closeRescueModal() {
+  document.getElementById("rescueModal").classList.add("hidden");
+  if (saveData.solvedStones.length === 35 && !saveData.certShown) {
+    saveData.certShown = true;
+    writeSaveData();
+    openCertModal();
+  }
+}
+
+function openCertModal() {
+  document.getElementById("certNameSpan").innerText = saveData.playerName || "숲의 탐험가";
+  document.getElementById("certSpiritsRow").innerHTML = [1, 2, 3, 4, 5].map(function(id) {
+    return '<div style="width:46px; height:46px;">' + SPIRIT_SVGS[id] + '</div>';
+  }).join("");
+  const d = new Date();
+  document.getElementById("certDateSpan").innerText = d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 · 정령 숲 수호단장";
+  document.getElementById("certModal").classList.remove("hidden");
+}
+
+function closeCertModal() {
+  document.getElementById("certModal").classList.add("hidden");
+}
+
+/* ==========================================================================
+11. 선생님의 간식 상점 (정령 5마리 = 500원, 예감 300 / 젤리 200 / 와플 100 / 담라 50)
+   ========================================================================== */
+function openSnackShopModal() {
+  const unlockedAll = saveData.rescuedUnits.length === 5;
+  document.getElementById("snackLockedNotice").style.display = unlockedAll ? "none" : "block";
+  document.getElementById("snackSpiritCountText").innerText = saveData.rescuedUnits.length + "/5마리";
+  document.getElementById("btnConfirmSnackOrder").style.display = unlockedAll ? "block" : "none";
+
+  renderSnackShopUI();
+  if (saveData.snackConfirmed && unlockedAll) {
+    renderSnackReceipt();
+  } else {
+    document.getElementById("snackReceiptBox").style.display = "none";
+  }
+  document.getElementById("snackShopModal").classList.remove("hidden");
+}
+
+function closeSnackShopModal() {
+  document.getElementById("snackShopModal").classList.add("hidden");
+}
+
+function changeSnackQty(snackId, delta) {
+  if (saveData.rescuedUnits.length < 5) return;
+  const item = SNACKS_MENU.find(function(s) { return s.id === snackId; });
+  if (!item) return;
+
+  const cur = saveData.snackCart[snackId] || 0;
+  const next = cur + delta;
+  if (next < 0) return;
+
+  const budget = getEarnedCoins();
+  const spent = getSpentCoins();
+  if (delta > 0 && spent + item.price > budget) return;
+
+  saveData.snackCart[snackId] = next;
+  saveData.snackConfirmed = false;
+  writeSaveData();
+  renderSnackShopUI();
+  document.getElementById("snackReceiptBox").style.display = "none";
+}
+
+function renderSnackShopUI() {
+  const unlockedAll = saveData.rescuedUnits.length === 5;
+  const budget = getEarnedCoins();
+  const spent = getSpentCoins();
+  const remain = Math.max(0, budget - spent);
+
+  document.getElementById("snackBudgetText").innerText = budget + "원";
+  document.getElementById("snackSpentText").innerText = spent + "원";
+  document.getElementById("snackRemainText").innerText = remain + "원";
+
+  const grid = document.getElementById("snackGrid");
+  grid.innerHTML = "";
+
+  SNACKS_MENU.forEach(function(s) {
+    const qty = saveData.snackCart[s.id] || 0;
+    const canPlus = unlockedAll && (remain >= s.price);
+    const canMinus = unlockedAll && (qty > 0);
+
+    grid.innerHTML +=
+      '<div class="snack-card">' +
+        '<div style="font-size:2rem;">' + s.icon + '</div>' +
+        '<div style="font-size:1.05rem; font-weight:900; color:#fff;">' + s.name + '</div>' +
+        '<div style="font-size:0.92rem; font-weight:800; color:var(--gold);">' + s.price + '원</div>' +
+        '<div class="snack-qty-row">' +
+          '<button class="snack-qty-btn" ' + (canMinus ? "" : "disabled") + ' onclick="changeSnackQty(\'' + s.id + '\', -1)">-</button>' +
+          '<span style="min-width:26px; font-size:1.1rem; font-weight:900;">' + qty + '개</span>' +
+          '<button class="snack-qty-btn" ' + (canPlus ? "" : "disabled") + ' onclick="changeSnackQty(\'' + s.id + '\', 1)">+</button>' +
+        '</div>' +
+      '</div>';
+  });
+}
+
+function confirmSnackOrder() {
+  if (saveData.rescuedUnits.length < 5) return;
+  saveData.snackConfirmed = true;
+  writeSaveData();
+  renderSnackReceipt();
+}
+
+function renderSnackReceipt() {
+  const budget = getEarnedCoins();
+  const spent = getSpentCoins();
+  const remain = budget - spent;
+  const chosen = SNACKS_MENU.filter(function(s) { return (saveData.snackCart[s.id] || 0) > 0; });
+
+  const itemsHtml = chosen.length > 0
+    ? chosen.map(function(s) {
+        const q = saveData.snackCart[s.id];
+        return '<div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed #d97706;">' +
+                 '<span>' + s.icon + ' ' + s.name + ' × ' + q + '개</span>' +
+                 '<strong>' + (s.price * q) + '원</strong>' +
+               '</div>';
+      }).join("")
+    : '<div style="color:#64748b; padding:6px 0;">선택한 간식이 없습니다.</div>';
+
+  const box = document.getElementById("snackReceiptBox");
+  box.innerHTML =
+    '<div style="font-size:1.05rem; font-weight:900; color:#92400e; margin-bottom:8px;">🧾 ' + (saveData.playerName || "숲의 탐험가") + '의 간식 교환 목록</div>' +
+    itemsHtml +
+    '<div style="display:flex; justify-content:space-between; margin-top:8px; font-weight:900; color:#b45309;">' +
+      '<span>사용 금액: ' + spent + '원</span>' +
+      '<span>남은 돈: ' + remain + '원 / ' + budget + '원</span>' +
+    '</div>';
+  box.style.display = "block";
+}
+
+/* ==========================================================================
+12. 모눈종이 손글씨 연습장 (Pointer Events)
+   ========================================================================== */
+let sCanvas, sCtx, sDrawing = false, sColor = "#1e293b", sEraser = false;
+
+function initScratchpad() {
+  sCanvas = document.getElementById("scratchCanvas");
+  sCtx = sCanvas.getContext("2d");
+
+  const getPos = function(e) {
+    const r = sCanvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+
+  sCanvas.addEventListener("pointerdown", function(e) {
+    sCanvas.setPointerCapture(e.pointerId);
+    sDrawing = true;
+    const p = getPos(e);
+    sCtx.beginPath();
+    sCtx.moveTo(p.x, p.y);
+  });
+
+  sCanvas.addEventListener("pointermove", function(e) {
+    if (!sDrawing) return;
+    const p = getPos(e);
+    sCtx.lineCap = "round";
+    sCtx.lineJoin = "round";
+    if (sEraser) {
+      sCtx.globalCompositeOperation = "destination-out";
+      sCtx.lineWidth = 22;
+    } else {
+      sCtx.globalCompositeOperation = "source-over";
+      sCtx.strokeStyle = sColor;
+      sCtx.lineWidth = 3;
+    }
+    sCtx.lineTo(p.x, p.y);
+    sCtx.stroke();
+  });
+
+  const stop = function(e) {
+    if (!sDrawing) return;
+    sDrawing = false;
+    sCtx.closePath();
+    if (sCanvas.hasPointerCapture(e.pointerId)) sCanvas.releasePointerCapture(e.pointerId);
+  };
+  sCanvas.addEventListener("pointerup", stop);
+  sCanvas.addEventListener("pointercancel", stop);
+}
+
+function resizeScratchCanvas() {
+  const wrap = document.getElementById("scratchWrap");
+  if (!wrap || wrap.offsetWidth === 0) return;
+  sCanvas.width = wrap.offsetWidth;
+  sCanvas.height = wrap.offsetHeight;
+}
+
+function setPenColor(col, el) {
+  sEraser = false;
+  sColor = col;
+  document.getElementById("btnEraser").classList.remove("active");
+  document.querySelectorAll(".pen-dot").forEach(function(d) { d.classList.remove("active"); });
+  el.classList.add("active");
+}
+
+function toggleEraser() {
+  sEraser = !sEraser;
+  document.getElementById("btnEraser").classList.toggle("active", sEraser);
+}
+
+function clearScratchpad() {
+  if (sCtx && sCanvas) sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height);
+}
+</script>
+</body>
+</html>
